@@ -1,4 +1,4 @@
-﻿/** @file   IMU.h
+/** @file   IMU.h
  *  @brief  姿态解算与 BMI088 温控接口：姿态滤波可选三轴卡尔曼或 6 轴 Mahony，同时用加热电阻把芯片温度稳定在目标值。
  *  @note   调用顺序 BMI_init() -> IMU_init() -> 周期 IMU_work()（周期须等于 config.dt）；不要在中断中调用。
  */
@@ -17,13 +17,13 @@
 #define IMU_PI    3.1415926f    ///< 角度换算用的 π 近似值（rad × 180 / IMU_PI = deg）
 #define IMU_HEAT_TIMEOUT  500   ///< 温度更新超时阈值：超过该次数未更新温度则关闭加热，单位：一次 IMU_work 调用（本工程 1ms）
 
-#define IMU_CALIB_TEMP_TOLERANCE  1.0f     ///< 等温判定：芯片温度与 target_temp 的误差小于该值视为到温，单位 ℃
+#define IMU_CALIB_TEMP_TOLERANCE  1.5f     ///< 等温判定：芯片温度与 target_temp 的误差小于该值视为到温，单位 ℃
 #define IMU_CALIB_SETTLE_TIME     500      ///< 到温后继续稳定该时间再采样，单位：一次 IMU_work 调用（本工程约 1ms）
 #define IMU_CALIB_SAMPLE_TIME     1000     ///< 陀螺零偏采样窗口长度，单位：一次 IMU_work 调用（本工程约 1ms）
 #define IMU_CALIB_GYRO_RANGE      2.0f     ///< 静止判定：采样窗口内三轴 gyro 峰峰值阈值，超过视为未静止，单位 °/s
 #define IMU_CALIB_ACC_MIN         0.8f     ///< 静止判定：加速度模长下限，单位 g
 #define IMU_CALIB_ACC_MAX         1.2f     ///< 静止判定：加速度模长上限，单位 g
-#define IMU_CALIB_HEAT_TIMEOUT    600000   ///< 等温超时（单位：一次 IMU_work 调用，约 10min）：超时后用当前温度校准并继续，结果标记 valid=0
+#define IMU_CALIB_HEAT_TIMEOUT    100000   ///< 等温超时（单位：一次 IMU_work 调用，约 10min）：超时后用当前温度校准并继续，结果标记 valid=0
 #define IMU_CALIB_MOTION_TIMEOUT  10000    ///< 采样因运动反复重试的总时限（单位：一次 IMU_work 调用，约 10s）
 
 

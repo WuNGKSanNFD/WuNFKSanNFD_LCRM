@@ -1,4 +1,4 @@
-﻿/** @file   mahony.h
+/** @file   mahony.h
  *  @brief  6 轴 Mahony 姿态融合：用加速度计重力方向修正陀螺仪，四元数积分后输出 roll/pitch/yaw。
  *  @note   调用流程 mahony_init() 取 id -> 每周期 mahony_update() -> mahony_getData()；陀螺仪单位 °/s、加速度单位 g。
  */
@@ -55,9 +55,13 @@ uint8_t mahony_init(mahony_config_s *config);
 
 /**
  * @brief  执行一次 6 轴 Mahony 融合（重力修正 + 四元数积分 + 欧拉角换算）
- * @param  id       mahony_init() 返回的实例 id
- * @param  gx/gy/gz 陀螺仪角速度，单位 °/s（内部换算为 rad/s）
- * @param  ax/ay/az 加速度计加速度，单位 g（内部归一化；模长 < 0.1g 时本次不修正，仅积分陀螺仪）
+ * @param  id  mahony_init() 返回的实例 id
+ * @param  gx  陀螺仪 X 轴角速度，单位 °/s
+ * @param  gy  陀螺仪 Y 轴角速度，单位 °/s
+ * @param  gz  陀螺仪 Z 轴角速度，单位 °/s
+ * @param  ax  加速度计 X 轴，单位 g（内部归一化）
+ * @param  ay  加速度计 Y 轴，单位 g
+ * @param  az  加速度计 Z 轴，单位 g（模长 < 0.1g 时本次不修正，仅积分陀螺仪）
  * @return mahony_ok=完成；mahony_error=id 非法或实例未初始化
  * @note   须按 config.dt 周期调用；结果用 mahony_getData() 读取
  */

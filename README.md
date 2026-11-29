@@ -8,19 +8,19 @@
 | 主控 | STM32F407IGHx，HSE 12 MHz → PLL → **SYSCLK 168 MHz**（APB1 42 MHz / APB2 84 MHz） |
 | 软件栈 | STM32Cube FW_F4 V1.28.3 + FreeRTOS（CMSIS-RTOS2，heap_4，1000 Hz tick，堆 20 000 B） |
 | 工具链 | ARMCC V5.06 update 5（AC5），CMSIS 6.2.0 / DFP 3.1.1 |
-| 当前版本 | **V2.1.1**（2026-11-19，云台 pitch 双轴完成上车验证；**yaw 仍未验证**） |
-| 最近构建 | Code 57 112 B / RO-data 4 196 B / RW-data 636 B / ZI-data 93 788 B，0 error 0 warning（2026-11-19 21:12，增量编译 `gimbal.c` 后链接） |
+| 当前版本 | **V3.0.0**（2026-11-29，云台 **yaw** / **小陀螺** / **底盘跟随** 三项上车验证通过；**键鼠控制**实装：WASD 位移、鼠标云台、Q 抬头低头、Shift 小陀螺） |
+| 最近构建 | Code 58 396 B / RO-data 4 128 B / RW-data 656 B / ZI-data 93 856 B，0 error 0 warning，构建 6 s（2026-11-29 18:05 全量重建） |
 
 **文档说明**
 
 本文依据两处材料整理：
 
 1. **仓库源码**——所有涉及实现的结论均对应到具体文件行号，可直接核对；
-2. **Git 提交历史**——版本演进脉络（见附录 A）。当前仓库是 2026-11-16 重建的，只有 `1343ab3`（V2.1.0）一次提交，更早的提交不在本仓库内，仅以附录 A 的文字记录保留。
+2. **Git 提交历史**——版本演进脉络（见附录 A）。当前仓库是 2026-11-16 重建的，历史自 `1343ab3`（V2.1.0）起，更早的提交不在本仓库内，仅以附录 A 的文字记录保留。
 
 飞书知识库文档 `IxyOwRZHmixeWykl0LQc4KMDngZ` 为登录可见，当前环境无法读取，故本文暂未引用其中内容；待补充后应重点核对第 8 章的里程碑与需求条目。凡是**仅凭提交信息**得出、未经代码交叉验证的阶段，文中已标注「据提交信息」。
 
-V2.1.0 已提交为 `1343ab3`（2026-11-16）；**V2.1.1 的改动仍在工作区**（相对 `1343ab3` 的差异），第 3.13 节即依据该差异整理。
+V2.1.1 已提交为 `c8ad9ab`（2026-11-19）；**V2.1.2 与 V3.0.0 的改动都还在工作区**（相对 `c8ad9ab` 的差异），第 3.14 / 3.15 节即依据该差异整理。
 
 ---
 
@@ -85,11 +85,13 @@ V2.1.0 已提交为 `1343ab3`（2026-11-16）；**V2.1.1 的改动仍在工作�
 | 2026-11-02 | `3853388` | **V1.1.0** | 新增底盘（`Sentry-MDK-27` 工程树建立） |
 | 2026-11-09 | `fb3960b` | **V2.0.0** | 新增云台及发射机构，待验证 |
 | 2026-11-16 | `1343ab3` | **V2.1.0** | 底盘与发射机构完成上车验证，修复若干缺陷 |
-| 2026-11-19 | 工作区（未提交） | **V2.1.1** | 云台 pitch 双轴上车验证，修复云台映射 / 使能 / 掩码缺陷 |
+| 2026-11-19 | `c8ad9ab` | **V2.1.1** | 云台 pitch 双轴上车验证，修复云台映射 / 使能 / 掩码缺陷 |
+| 2026-11-20 | 工作区（未提交） | **V2.1.2** | 云台 big pitch 参数调整：kp 6→16、抬头角 86°→88° |
+| 2026-11-29 | 工作区（未提交） | **V3.0.0**（记为 v30.0） | 云台 yaw / 小陀螺 / 底盘跟随上车验证；键鼠控制实装（位移 / 小陀螺 / 抬头低头） |
 
 > 版本号在 11-02 之后重新起算（`V1.1.0` → `V2.0.0`），与 10-31 的「V2.0」不是同一条编号序列 —— 前者指工程重构批次，后者指整车功能版本，记录时需区分。
 >
-> V2.1.0 已产出提交 `1343ab3`；V2.1.1 尚无提交，本文以工作区相对 `1343ab3` 的差异为准。
+> V2.1.1 已产出提交 `c8ad9ab`；V2.1.2 与 V3.0.0 尚无提交，本文以工作区相对 `c8ad9ab` 的差异为准。
 
 ---
 
@@ -557,10 +559,204 @@ IMU 加热 PID `kp 0.20 → 0.10`、`ki 0.0032 → 0`（`RTOSTask/robotTask.c:75
 - **yaw 未验证**，且失能流程卡在 yaw（§6.1#12）——挂 yaw 之前必须先改这里。
 - **小陀螺仍不工作**：§6.1#1 的两个成因（底盘位域被 s1 整字清零、`top_speed` 无消费者）都还在。
 - **§6.1 其余未修**：#3、#6、#7、#8、#9、#10、#11。
-- **pitch 参数是手调值**：big pitch `kp = 6`、small pitch `kp = 22` 来自上车试凑，尚无阶跃 / 频响数据支撑，建议按 `.analysis_yaw/` 的方法补一份辨识记录。
+- **pitch 参数是手调值**：big pitch `kp = 6`、small pitch `kp = 22` 来自上车试凑，尚无阶跃 / 频响数据支撑，建议按 `.analysis_yaw/` 的方法补一份辨识记录（big pitch 已在 V2.1.2 改为 `kp = 16` / `maxout = 5 N·m`，见 §3.14）。
 - **yaw 目标角没有 ±π 限幅**：`cmd->yawAngle` 在 `cmd_init()` 里定义了却从未被使用（`cmd.c:487-488`），`small_yaw` 由遥控 / 视觉累加；一旦超过 `PMAX = π`，`DM_motor_sendMIT()` 会整帧拒发（`DM_motor.c:198-203`）。挂 yaw 之前必须补。
 - **本版新增文档债**：`gimbal.h:16`（`GIMBAL_DISABLE_RANGE` 仍标 rad）、`gimbal.h:28`（big pitch 仍写「固定 π/2」）、`gimbal.c:17`（仍写「当前均为 0x05/0x01」）、`robotTask.c:218`（取了 `IMU` 未使用）。
 - **发射机构本版未改逻辑**（`shoot.c` 只加了注释），V2.1.0 的结论继续有效。
+
+### 3.14 2026-11-20 · V2.1.2：云台 big pitch 参数调整
+
+**里程碑**：V2.1.1 把 pitch 闭环跑通之后，本版**只调参数、不动结构**——big pitch 的位置环明显加硬，抬头角再抬 2°，重复出现的角度字面量收成一个宏。small pitch 与 yaw 未动。
+
+**改动文件**：`gimbal.c` / `gimbal.h`（主体）、`robotTask.c`（温控）、`DM_motor.c`（缩进，无语义）。
+
+#### 一、big pitch 位置环加硬
+
+| 项 | V2.1.1 | **V2.1.2** | 位置 |
+| --- | --- | --- | --- |
+| 位置环 `kp` | 6.0 | **16.0** | `gimbal.c:84` |
+| 位置环 `maxout` | 3.0 N·m | **5.0 N·m** | `gimbal.c:88` |
+| 速度环 `ki` | 0.05 | **0.02** | `gimbal.c:74` |
+| 速度环 `max_i` | 4.0 | **1.5** | `gimbal.c:76` |
+
+- **kp 6 → 16**：同样的角度偏差（rad）产生约 2.7 倍的托举力矩，抬头姿态对底盘反扭、加减速惯性与云台自重更「硬」。位置环 `kd` 仍为 0，没有任何阻尼项配合——这是「先加刚度、再看抖动」的调法，不是定稿。
+- **maxout 3 → 5 N·m**：`kp` 提高后若不动限幅，偏差超过 `3/16 ≈ 0.19 rad`（10.7°）就饱和；放到 5 N·m 后饱和点推到 `0.31 rad`（17.9°），同时仍只有 `TMAX = 10 N·m` 的一半。超过 `TMAX` 的 MIT 帧会被整帧拒发（§3.13 一），5 N·m 留了安全余量。
+- **速度环 `ki` / `max_i` 减半**：这条速度环是给小陀螺工况准备的，当前没有小陀螺输入，积分只会在起停时累积；`ki 0.05 → 0.02`、`max_i 4.0 → 1.5` 与 V2.1.1「积分全面减弱」的倾向一致。
+
+#### 二、抬头角 86° → 88°，并收成宏
+
+```c
+// application/gimbal.h:18
+#define GIMBAL_ENABLE_BIGPITCH_ANGLE    88.0f * GIMBAL_DEG_TO_RAD
+```
+
+V2.1.1 的 86° 是在「90° 会顶结构限位」下留 4° 余量的保守值；本版再抬 2°，余量压到 2°。原来 `86.0f * GIMBAL_DEG_TO_RAD` 在 `gimbal.c` 写了两遍（使能沿、每拍目标），现在两处都用宏（`gimbal.c:211,215`），以后再调抬头角只改一行。
+
+⚠️ 宏没加括号。`88.0f * GIMBAL_DEG_TO_RAD` 单独出现时正确；一旦写成 `x / GIMBAL_ENABLE_BIGPITCH_ANGLE`，会展开成 `x / 88.0f * DEG2RAD`，量纲就错了——与 V2.1.0 修过的减速比宏是同一类问题（§3.12 六）。已记入 §6.3#23。
+
+#### 三、温控：增益减半，上限放到 1.2
+
+`kp 0.10 → 0.05`、`maxout 0.9 → 1.2`（`robotTask.c:75,79`），`ki` 保持 0。
+
+- `kp` 减半：升温段占空比上升更缓，配合 V2.1.1 去积分，过冲进一步收敛；
+- `maxout` 1.2 的本意是**让升温段维持满占空比**：输出为 `0.05 × (40 − T)`，温度低于 20 ℃ 就已超过 1.0，低于 16 ℃ 才顶到 1.2。按设计意图，这两段都应等价于「满功率」。
+
+⚠️ 但实际不是：`pwm_dutyCycle()` 不钳位，`ccr = (uint16_t)(percent × ARR)`，TIM10 的 `ARR = 65535`。占空比一旦越过 1.0 就开始回绕（取低 16 位）——`p = 1.0005` 得 `ccr = 31`（0.05%），`p = 1.2` 得 `13 106`（20%）。也就是说**环境温度刚跌破 20 ℃，加热功率就从 100% 掉到接近 0**，再往下降也只是在 0~20% 之间摆动。后果是升温极慢、`IMU_isCalibrated()` 迟迟不置位，整车被门禁卡住（§3.13 七）。要么在 `pwm_dutyCycle()` 里 clamp 到 [0, 1]，要么把 `maxout` 收回 1.0。已记入 §6.3#22。
+
+#### 四、DM_motor.c：只是缩进
+
+`DM_Motor_MITcontrol()` 里 `if(...)` 的缩进由 6 空格改为 4 空格，无语义变化；该文件在最后一次构建之后才改动，未参与编译。
+
+本版改动全是编译期常量与缩进，**Code / RO-data 与 V2.1.1 完全相同**（57 112 B / 4 196 B），只是重新链接了一次。
+
+#### 本版变更清单
+
+| # | 项 | V2.1.1 | **V2.1.2** | 位置 |
+| --- | --- | --- | --- | --- |
+| 1 | big pitch 位置环 `kp` | 6.0 | **16.0** | `gimbal.c:84` |
+| 2 | big pitch 位置环 `maxout` | 3.0 N·m | **5.0 N·m** | `gimbal.c:88` |
+| 3 | big pitch 速度环 `ki` | 0.05 | **0.02** | `gimbal.c:74` |
+| 4 | big pitch 速度环 `max_i` | 4.0 | **1.5** | `gimbal.c:76` |
+| 5 | big pitch 抬头角 | 86° | **88°**（宏 `GIMBAL_ENABLE_BIGPITCH_ANGLE`） | `gimbal.h:18` |
+| 6 | 温控 `kp` | 0.10 | **0.05** | `robotTask.c:75` |
+| 7 | 温控 `maxout` | 0.9 | **1.2** | `robotTask.c:79` |
+
+#### 遗留
+
+- **pitch 参数仍无辨识数据**：`kp 16 / maxout 5` 是上车试出来的，没有阶跃 / 频响记录；`kd = 0` 意味着加硬之后没有任何阻尼，若出现高频抖动，第一反应应是把 `kp` 退回，而不是加滤波。
+- **温控 `maxout > 1` 与未钳位的 `pwm_dutyCycle()` 冲突**（§6.3#22）——环境温度低于 20 ℃ 时加热功率回绕到 0~20%，升温变慢会连带卡住 IMU 校准门禁。
+- **新宏缺括号**（§6.3#23）。
+- **yaw 未验证**、§6.1#12（失能流程卡在 yaw）、§6.1#1（小陀螺）等上一版遗留均未变化。→ **V3.0.0 已全部解决**（§3.15）。
+
+---
+
+### 3.15 2026-11-29 · V3.0.0：yaw / 小陀螺 / 底盘跟随验证 + 键鼠实装
+
+**里程碑**：三项遗留验证一次过——**云台 yaw 闭环**、**小陀螺**、**底盘跟随**；同时把 `cmd_keyboardControl()` 从空函数补成完整实现（WASD 位移、鼠标云台、Q 抬头低头、Shift 小陀螺）。这是云台三轴首次全部闭环可用。
+
+**改动文件**：`cmd.c` / `gimbal.c` / `chassis.c`（主体）、`DM_motor.c/.h`（PVM + 反馈滤波）、`robotTask.c`（任务分发）、`pid.c`、`remote.h`、`vision.h`。
+
+#### 一、云台 yaw 闭环（验证通过）
+
+| 项 | V2.1.2 | **V3.0.0** | 位置 |
+| --- | --- | --- | --- |
+| yaw 位置环 `kp` | 10（未验证） | **14.0** | `gimbal.c:50` |
+| yaw 位置环 `kd` | 400 | **80.0** | `gimbal.c:52` |
+| yaw 位置环 `maxout` | 10 | 10.0 | `gimbal.c:54` |
+| yaw 速度环 `kp` | 0.5 | **1.1** | `gimbal.c:39` |
+| yaw 速度环 `ki` | 0.05 | **0.005** | `gimbal.c:40` |
+| yaw 速度环 `max_i` | 0.5 | **0.1** | `gimbal.c:42` |
+| yaw 速度环 `maxout` | 10 | **8.0** | `gimbal.c:43` |
+| yaw 速度反馈来源 | 编码器 `yaw_data.speed` | **IMU 陀螺 `-IMU.gyro_z`** | `gimbal.c:235` |
+
+**验证结论（两轮上车数据）**：
+
+| 轮次 | 参数 | 现象 |
+| --- | --- | --- |
+| yaw1（11-26） | kp10 / kd400 / 速度 0.5 | 1.75 Hz **等幅振荡** ±2.5°（ζ≈0.01）；0.76° 指令阶跃打出 5.3 rad/s 的 D kick，力矩撞 ±10 N·m |
+| yaw2（11-27） | kp16 / kd80 / 速度 1.1 | 静止抖动 **0.0067°**（原 0.19°）、静差 **−0.12°**（原 −0.5°）、**无自激**；大扰动后 3.1 Hz 余振 ζ≈0.01（遗留） |
+
+- **kd 400→80 是止振关键**：D 项每 1° 阶跃的速度指令从 5.3 rad/s 降到 1.06 rad/s，高频放大量降 5 倍，±10 N·m 抖振消失；
+- kp 10→16→**14**：静差随刚度下降，但闭环模态频率近似 ∝ kp（1.75 Hz@10 → 3.1 Hz@16），纯提 kp 只把余振推高不加阻尼，最终定在 14；
+- 速度反馈改 IMU 陀螺：陀螺无量化台阶、无减速器回差，比 12 位编码器差分干净；
+- 分析过程与图见 `调参数据/yaw1分析/`、`调参数据/yaw2分析/`、`docs/DM_motor代码审查.md`。
+
+**遗留**：3.1 Hz 余振 ζ≈0.01——根因是内外环带宽仍是 1:1（内环 1.1/0.07≈2.5 Hz，外环 kp14≈2.2 Hz），下一步应把内环 `kp` 提到 1.6 或把位置环降到 10~12。
+
+#### 二、小陀螺（验证通过）
+
+| 项 | V2.1.1 | **V3.0.0** | 位置 |
+| --- | --- | --- | --- |
+| 小陀螺目标转速 `top_rotate_speed` | 0.5（未生效） | **5.0** | `cmd.c:566` |
+| 限幅 `chassis_top_speed` | 5.0 | 5.0 | `cmd.c:568` |
+| 指令下发 | `workFlag=2` + `top_speed` | 同上 | `cmd.c:334` |
+| 底盘消费 | ❌ 只读 `chassis_rotate` | ✅ `workFlag==2` 时 `rotate = cmd.top_speed` | `chassis.c:239` |
+
+修掉了 §6.1#1 的两个叠加原因：① 底盘命令分支改为按位掩码判断，不再被 `OFF` 分支覆写 `workFlag`；② `chassis_work()` 现在真正消费 `top_speed`。实测小陀螺可正常旋转（5 rad/s）。
+
+**遗留**：`top_speed` 仍是常量，不随摇杆变化，也没有软启动（0→5 rad/s 是阶跃）。
+
+#### 三、底盘跟随（验证通过）
+
+| 项 | V2.1.1 | **V3.0.0** | 位置 |
+| --- | --- | --- | --- |
+| 跟随环 `kp` | 0.1 | **8.0** | `cmd.c:590` |
+| 跟随环 `maxout` | 10 | **5.0**（rad/s） | `cmd.c:594` |
+| 死区 | 3° | 3° | `cmd.c:236` |
+| yaw 角来源 | ❌ 未注册的 GM6020 | ✅ DM yaw 编码器 `DM_motor_getData(0x01)` | `cmd.c:233` |
+| 输出符号 | 正 | **取负**（`-pid_chassisFollow.output`） | `cmd.c:250` |
+
+§6.1#3「跟随环读不到 yaw 编码器」随之一并修复。
+
+#### 四、底盘解算修正
+
+| 项 | V2.1.2 | **V3.0.0** | 位置 |
+| --- | --- | --- | --- |
+| 轮径 `tyre_radius` | 78.9 mm | **72.0 mm**（实测） | `chassis.c:76` |
+| 速度环 `kp` | 400 | **350** | `chassis.c:92` |
+| 四轮混控符号 | `+f +t +r` … | **`-f +t +r` 起**（按实车前进方向修正） | `chassis.c:50-53` |
+| 姿态角 | `cmd.angle` | **`-cmd.angle`** | `chassis.c:218` |
+| 自转 | `chassis->rotate = cmd.chassis_rotate`（无条件） | 按 `workFlag` 分支：模式 1 取负、模式 2 用 `top_speed` | `chassis.c:231,239` |
+
+#### 五、键鼠控制（实装）
+
+`s1` 拨下进入 `CMD_MODE_KEYBOARD`（`cmd.c:69`），`cmd_keyboardControl()` 补齐（`cmd.c:499-554`）：
+
+| 输入 | 动作 | 参数 | 位置 |
+| --- | --- | --- | --- |
+| W / S | 前进 / 后退 | `keyboard_moveSpeed = 0.3 m/s` | `cmd.c:513` |
+| A / D | 左 / 右横移 | 同上 | `cmd.c:514` |
+| 鼠标 X | yaw 增量 | `keyboard_rotateSpeed = 0.005 /拍` | `cmd.c:519` |
+| 鼠标 Y | pitch 增量 | 同上 | `cmd.c:520` |
+| Q | 抬头 / 低头切换（5 拍消抖） | — | `cmd.c:523-537` |
+| Shift | 小陀螺 | `top_rotate_speed = 5.0` | `cmd.c:540-544` |
+| — | 底盘跟随 | 复用 `cmd_chassisFollowMode()` | `cmd.c:516` |
+
+键鼠数据来自 DR16 18 字节帧里的 client 位段（`remote.h:36-51`），本版起被真正消费。
+
+#### 六、big pitch 位置速度模式（实验，未验证）
+
+`big pitch` 改为 `control_mode = DM_PVM`（`gimbal.c:65`），`gimbal_work()` 每周期下发 `setPVMconfig(88°, 3 rad/s)`（`gimbal.c:240`），`motorTask` 同时调用 `DM_Motor_pidWork()` 与 `DM_Motor_PVMcontrol()`（`robotTask.c:144,146`）。
+
+⚠️ 该链路目前只做到「帧发得出去」，还差：模式写入/校验、本地 `control_mode` 同步、`pidWork` 发送循环的模式判断、PVM 参数校验。**当前状态：未验证**，详见 `docs/DM_motor代码审查.md` 第五节。
+
+#### 七、DM_motor 反馈滤波（实验）
+
+新增 `feedback_alpha`（`DM_motor.c:176-180`，CAN 回调内一阶低通，位置与速度共用一个系数）：
+
+| 轴 | feedback_alpha |
+| --- | --- |
+| yaw | 0.0（不滤） |
+| big pitch | **0.8** |
+| small pitch | 0.0 |
+
+结论：**滤波加在反馈通道里等于往环里串滞后**，α=0.8 在 3 Hz 处约 −10° 相位，而 big pitch 位置环 `kd = 0` 没有阻尼可抵，观察到的现象是「加滤波后振荡更严重」。详见 `调参数据/yaw_speed_feedback分析/alpha计算.md`。
+
+#### 本版变更清单
+
+| # | 项 | V2.1.2 | **V3.0.0** | 位置 |
+| --- | --- | --- | --- | --- |
+| 1 | yaw 位置环 kp / kd | 10 / 400 | **14 / 80** | `gimbal.c:50,52` |
+| 2 | yaw 速度环 kp / ki / max_i / maxout | 0.5 / 0.05 / 0.5 / 10 | **1.1 / 0.005 / 0.1 / 8** | `gimbal.c:39-43` |
+| 3 | yaw 速度反馈 | 编码器 | **IMU 陀螺** | `gimbal.c:235` |
+| 4 | 小陀螺目标转速 | 0.5 | **5.0** | `cmd.c:566` |
+| 5 | 小陀螺消费路径 | 无 | **`rotate = cmd.top_speed`** | `chassis.c:239` |
+| 6 | 跟随环 kp / maxout | 0.1 / 10 | **8.0 / 5.0** | `cmd.c:590,594` |
+| 7 | 跟随环 yaw 来源 | 未注册 GM6020 | **DM yaw 编码器** | `cmd.c:233` |
+| 8 | 键鼠控制 | 空函数 | **实装（WASD/鼠标/Q/Shift）** | `cmd.c:499-554` |
+| 9 | 底盘轮径 / 速度环 kp | 78.9 / 400 | **72.0 / 350** | `chassis.c:76,92` |
+| 10 | 底盘混控符号 / 姿态角符号 | 旧 | **修正** | `chassis.c:50-53,218` |
+| 11 | big pitch 控制方式 | MIT（MCU 闭环） | **PVM（实验）** | `gimbal.c:65,240` |
+| 12 | DM 反馈滤波 | 无 | **feedback_alpha（实验）** | `DM_motor.c:176-180` |
+
+#### 遗留
+
+- **big pitch PVM 未验证**：模式、本地状态、发送分发这条链还没接完（`docs/DM_motor代码审查.md` §5.6 有排查顺序）；
+- **yaw 3.1 Hz 余振** ζ≈0.01，需把内外环带宽拉开；
+- **位置环/速度环参数仍是手调值**，没有阶跃/频响辨识；
+- **DM_motor 的 P0 缺陷未修**：`DM_instance[idx]` 空指针、发送前不做 NaN/负值校验、单轴失败全轴停发；
+- **键鼠未单独记录验收数据**；
+- **视觉模式**未接、发射机构单发未实现（§6.2）。
 
 ---
 
@@ -656,7 +852,7 @@ IMU 加热 PID `kp 0.20 → 0.10`、`ki 0.0032 → 0`（`RTOSTask/robotTask.c:75
 | --- | --- | --- | --- | --- |
 | CAN1 | M3508 底盘 ×4 | `0x201`~`0x204` | `0x200`（ID 1-4） | `CHASSIS_UL=0 / DL=1 / DR=2 / UR=3` |
 | CAN2 | DM-J4310 yaw | `0x11` | `0x01` | V2.1.1 起独立 ID；**当前不发使能帧**（见 §3.13） |
-| CAN2 | DM-J4310 big pitch | `0x12` | `0x02` | 目标恒 86° |
+| CAN2 | DM-J4310 big pitch | `0x12` | `0x02` | 目标恒 88°（宏 `GIMBAL_ENABLE_BIGPITCH_ANGLE`） |
 | CAN2 | DM-J4310 small pitch | `0x13` | `0x03` | 位置反馈取 `IMU.filter_roll` |
 | CAN2 | M3508 摩擦轮 左 / 右 | `0x203` / `0x204` | `0x1FF` | 目标转速互为相反数 |
 | CAN2 | M2006 拨盘 | `0x202` | `0x1FF` | `dial_speed × 60/9` rpm |
@@ -718,26 +914,26 @@ output = PID(target = angle + error, measure = angle)
 
 ### 5.3 云台三轴
 
-位置环全部下沉到 DM 电机的 MIT 模式，`gimbal_work()` 只做**目标刷新与反馈接管**（`application/gimbal.c:159`）：
+位置环全部下沉到 DM 电机的 MIT / PVM 模式，`gimbal_work()` 只做**目标刷新与反馈接管**（`application/gimbal.c:162`）。V3.0.0 起 yaw 已重新使能，反馈源改为：
 
 ```c
-// 反馈接管：位置用 IMU，速度用编码器
-DM_motor_setFeedbcak(yaw,         IMU.filter_yaw  * DEG2RAD, yaw_data.speed);
-DM_motor_setFeedbcak(small_pitch, IMU.filter_roll * DEG2RAD, smallPitch_data.speed);
+// 反馈接管：yaw 位置+速度都用 IMU；small pitch 位置用 IMU、速度用编码器
+DM_motor_setFeedbcak(yaw,         -IMU.filter_yaw * DEG2RAD, -IMU.gyro_z * RPM2RAD);
+DM_motor_setFeedbcak(small_pitch,  IMU.filter_roll * DEG2RAD, smallPitch_data.speed);
 
 // 目标下发（rad）
-DM_Motor_setPidConfig(yaw,         cmd.small_yaw  * DEG2RAD, 0);
-DM_Motor_setPidConfig(big_pitch,   86.0f          * DEG2RAD, 0);
-DM_Motor_setPidConfig(small_pitch, -cmd.pitch     * DEG2RAD, 0);
+DM_Motor_setPidConfig(yaw,          gimbal->data.yaw_angle, 0);          // MIT + MCU 双环
+DM_motor_setPVMconfig(big_pitch,    gimbal->data.bigPitch_angle, 3);     // PVM（实验）
+DM_Motor_setPidConfig(small_pitch,  gimbal->data.smallPitch_angle, 0);
 ```
 
-**为什么位置用 IMU、速度用编码器**：IMU 姿态角无累积间隙、无噪声尖峰，适合做位置；但陀螺仪积分出的角速度精度不如编码器差分，且 IMU 只有 1 kHz 而云台环是 2 ms，速度环用编码器更稳。
+**为什么 yaw 位置和速度都用 IMU**：IMU 姿态角无累积间隙、无噪声尖峰，适合做位置；V3.0.0 起速度也改用陀螺 `gyro_z`——它没有 12 位编码器的量化台阶，也没有减速器回差，在 2 ms 环里比编码器差分干净。small pitch 的速度仍用编码器（陀螺在该轴上噪声更大），位置用 IMU `roll`。
 
 **small pitch 为什么读 roll**：V2.1.1 实车标定后确认，该轴的转动反映在 IMU 的 `roll` 上（IMU 安装方向与机体坐标不重合），而不是 `pitch`。这是「安装 ↔ 代码」的对应关系，不是算法选择 —— 改 IMU 安装方向必须同步改这里。
 
-**big pitch 恒 86°**：哨兵的双 pitch 结构中，大 pitch 只承担"抬头"的固定姿态，实际瞄准由 small pitch 完成。90° 是纸面值，实车会顶到结构限位，故 V2.1.1 收到 **86°**。
+**big pitch 恒 88°**：哨兵的双 pitch 结构中，大 pitch 只承担"抬头"的固定姿态，实际瞄准由 small pitch 完成。90° 是纸面值，实车会顶到结构限位；V2.1.1 取 86°，V2.1.2 再抬到 **88°** 并把角度收成宏 `GIMBAL_ENABLE_BIGPITCH_ANGLE`（`gimbal.h:18`）。V3.0.0 起该轴改走 **PVM（位置速度模式）**，目标由 `gimbal_work()` 每周期下发（`gimbal.c:240`）——**实验性质，未验证**。
 
-**yaw 暂不使能**：`gimbal_enable()` 对 yaw 发的是失能帧（`application/gimbal.c:139`），目标值照发但电机不响应。这是 pitch 单轴验证期的隔离手段，不是最终形态。
+**yaw 已重新使能**：V3.0.0 起 `gimbal_enable()` 对三轴都发使能帧，yaw 走 MIT + MCU 双环（位置 14 / 阻尼 80 / 速度 1.1），已验证（§3.15）。
 
 **失能时序**（`application/gimbal.c:176-206`）：`workFlag == 0` 时不清零就直接断电，而是先让各轴回 0，**逐轴判定**是否进入 ±0.5°（`GIMBAL_DISABLE_RANGE` 按 deg 定义，比较前乘 `GIMBAL_DEG_TO_RAD`）：
 
@@ -748,7 +944,7 @@ small_pitch 用 IMU roll 闭环回 0
   └─ 全部在范围内        → gimbal_disable()
 ```
 
-写成 `else if` 链而非并行判断，意味着**每周期只推进一个轴**，回位是串行的。⚠️ yaw 不再使能后，第一级判定不会自行满足，`gimbal_disable()` 可能永远走不到（§6.1#12）。
+写成 `else if` 链而非并行判断，意味着**每周期只推进一个轴**，回位是串行的。V3.0.0 起 yaw 重新使能，第一级判定能自行满足，`gimbal_disable()` 不再被卡死；但串行结构仍在（三轴排队回零，不是并行），保留为工程项（§6.1#12）。
 
 ### 5.4 发射机构
 
@@ -959,27 +1155,27 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 
 | # | 问题 | 位置 | 说明 | 状态 |
 | --- | --- | --- | --- | --- |
-| 1 | **小陀螺模式整车不动** | `application/cmd.c:306-334` | 两处叠加：①`s2` 拨上进入 `CMD_MODE_TOP` 时，`0x000F` 位段仍为 `0`，随后「底盘命令处理」的 `else if == CMD_MODE_OFF` 分支把 `chassisCMD.workFlag` 覆写成 0 —— **底盘直接失能**；②`chassisCMD.top_speed` 全工程**没有消费者**（`chassis.c:240` 只读 `chassis_rotate`），即使不失能，自转量也没人下发。结论：小陀螺模式当前完全不工作 | ❌ 未修复（V2.1.1 只纠正了掩码语义） |
+| 1 | **小陀螺模式整车不动** | `application/cmd.c:306-334` | 两处叠加：①`s2` 拨上进入 `CMD_MODE_TOP` 时，`0x000F` 位段仍为 `0`，随后「底盘命令处理」的 `else if == CMD_MODE_OFF` 分支把 `chassisCMD.workFlag` 覆写成 0 —— **底盘直接失能**；②`chassisCMD.top_speed` 全工程**没有消费者**（`chassis.c:240` 只读 `chassis_rotate`），即使不失能，自转量也没人下发 | ✅ **V3.0.0 已修复并验证**（`cmd.c:334` 下发、`chassis.c:239` 消费，目标 5 rad/s） |
 | 2 | **三轴 DM 电机 ID 冲突** | `application/gimbal.c:27,62,97` | yaw / big pitch / small pitch 曾全部配成 `ID = 0x05`、`MST_ID = 0x01`。`DM_motor_init()` 按数组下标追加实例（三台都在线），但 `DM_motor_pairInstance()` **按 ID 线性查找、返回首个匹配**，于是所有 `setPidConfig` / `setFeedbcak` / `getData(0x05)` 都只作用于第一个实例；同时 `DM_Motor_pidWork()` 会把 3 帧都发往 CAN ID `0x05`。实际效果是「一台电机 + 两份永远收不到目标的占位配置」 | ✅ V2.1.1 已修复（`0x01/0x11`、`0x02/0x12`、`0x03/0x13`，迁至 CAN2） |
-| 3 | **跟随环读不到 yaw 编码器** | `application/cmd.c:212` | `cmd_chassisFollowMode()` 读 `{DJI_G6020, 0x01, &hcan2}`，但全工程 `DJI_motor_init()` 只注册了 4 台底盘 + 3 台发射电机，**没有任何地方注册 GM6020**。`DJI_motor_getData()` 必然返回 error 且**返回值未检查**，`yaw_motor.angle` 是未初始化的栈变量，跟随环输出不可预测（未定义行为） | ❌ 未修复 |
+| 3 | **跟随环读不到 yaw 编码器** | `application/cmd.c:230-236` | `cmd_chassisFollowMode()` 曾读 `{DJI_G6020, 0x01, &hcan2}`，但全工程没有注册 GM6020，`yaw_motor.angle` 是未初始化栈变量，跟随环输出不可预测 | ✅ **V3.0.0 已修复**（改读 DM yaw 编码器 `DM_motor_getData(0x01)`，实测跟随可用） |
 | 4 | **yaw 修正量在 IMU 校准前就被锁存** | `application/cmd.c:565-574` | `calib_applied` 静态标志在 `cmdTask` 首次运行时就置 1，而 IMU 恒温校准需要数十秒到数分钟。修正量因此读到的是**上电瞬间**的编码器值；且校准完成时 `yaw_zero` 会把 `filter_yaw` 重新归零，使这次修正失去意义 | ✅ V2.1.1 随门禁恢复一并解决 |
 | 5 | **校准门禁被注释掉**（V2.1.0 主动改） | `application/cmd.c:558-562` | `IMU_isCalibrated()` 的判断曾整段注释。V2.0.0 里这段是**启用**的，V2.1.0 为了不让底盘/发射在等 IMU 升温的数十秒里被锁死而注释掉。代价是校准未完成时 `filter_yaw` 尚未归零、陀螺零偏未扣除，**云台位置环此时使能会直接甩头** | ✅ V2.1.1 已恢复（整车等待，不再分级放行） |
 | 6 | **连发模式不下发摩擦轮目标** | `application/shoot.c:155-158` | `workFlag == 3` 只设拨盘目标，摩擦轮目标保持上一拍。若从 `workFlag == 1`（全 0）直接进连发，摩擦轮不转却拨盘狂转 —— **卡弹**。V2.1.0 已补上 `workFlag == 2` 时拨盘清零，但连发侧的摩擦轮目标仍未补 | ❌ 未修复 |
-| 7 | **DM MIT 帧丢弃 kd** | `modules/DM_motor.c:221` | `((kd_des << 4) & 0x0F)` 恒为 0（左移后低 4 位必为 0），kd 的低 4 位永远丢失。标准写法应为 `((kd_des & 0x0F) << 4) \| ((t_des >> 8) & 0x0F)`。当前云台 `kd = 0` 侥幸未暴露，一旦加阻尼就会失效 | ❌ 未修复 |
+| 7 | **DM MIT 帧丢弃 kd** | `modules/DM_motor.c:229` | `((kd_des << 4) & 0x0F)` 恒为 0（左移后低 4 位必为 0），kd 的低 4 位永远丢失。标准写法应为 `((kd_des & 0x0F) << 4) \| ((t_des >> 8) & 0x0F)`。达妙官方例程同款 bug；当前云台 `kd = 0` 侥幸未暴露，一旦加阻尼就会失效 | ❌ 未修复 |
 | 8 | **协议解包不校验 `data_len`** | `modules/protocol.c:65` | `memcpy(str->data, array+7, data_len)`，`data` 只有 30 字节，而 `data_len` 取自帧头、最大 65535。上位机发一个合法 CRC 的超长帧即可造成**缓冲区越界写** | ❌ 未修复 |
 | 9 | **`vision.c` 接收缓冲区越界** | `modules/vision.c:12,17` | `uint8_t a[40]; memcpy(a, data, len);` —— `len` 来自 USB 回调、**未做任何上限检查**，而缓冲区只有 40 字节。且 `a` 此后**从未被使用**，纯属多余，建议直接删除 | ❌ 未修复 |
 | 10 | **视觉开火分支不可达** | `application/cmd.c:431` | 该条件要求 `(cmd_mode & 0x0F00) == CMD_MODE_FIRE_AUTO`，但视觉模式下 `cmd_mode = CMD_MODE_VISION = 0x3000`，`0x0F00` 掩码结果为 0，条件**永远不成立**。视觉侧的开火指令实际被忽略 | ❌ 未修复 |
 | 11 | **`cmd_mode_e` 与 `vision_cmd_e` 底盘位语义相反** | `application/cmd.h:80-81` vs `modules/vision.h:24-25` | cmd：`0x1`=跟随、`0x2`=不跟随；vision：`0x1`=不跟随、`0x2`=跟随。视觉分支用 `vision_cmd_e` 比较、遥控分支用 `cmd_mode_e`，两套并存，极易误改 | ❌ 未修复 |
-| 12 | **云台失能流程依赖已摘掉的 yaw** | `application/gimbal.c:189-199` | V2.1.1 起 yaw 不再使能，`yaw_data.position` 不会回零；而失能判定是串行 `else if` 且**先判 yaw**。只要 yaw 停在 ±0.5° 之外，`gimbal_disable()` 永远走不到，`gimbal_getStatus()` 恒报 1。挂 yaw 前必须把未使能轴从判定里跳过（或改并行判定） | ⚠️ V2.1.1 引入 |
+| 12 | **云台失能流程依赖已摘掉的 yaw** | `application/gimbal.c:192-208` | V2.1.1 起 yaw 不再使能，`yaw_data.position` 不会回零；而失能判定是串行 `else if` 且**先判 yaw**，`gimbal_disable()` 可能永远走不到 | ⚠️ V3.0.0 起 yaw 重新使能，卡死条件消失；但串行判定仍是「每周期只推进一个轴」，建议改并行 |
 
 ### 6.2 功能待办
 
 | # | 项 | 位置 | 说明 |
 | --- | --- | --- | --- |
 | 1 | 单发实现 | `application/shoot.c:160-166` | `workFlag == 4` 只把三个目标清零，没有「拨盘转一格（40°）」的动作 |
-| 2 | 键鼠控制 | `application/cmd.c:461-464` | `cmd_keyboardControl()` 空函数；哨兵不用键鼠，该位段已被视觉占用 |
+| 2 | ~~键鼠控制~~ | `application/cmd.c:499-554` | ✅ **V3.0.0 实装**：WASD 位移（0.3 m/s）、鼠标 X/Y 控制 yaw/pitch（0.005/拍）、Q 抬头低头切换（5 拍消抖）、Shift 小陀螺；数据取自 DR16 帧的 client 位段 |
 | 3 | 舵轮底盘 | `application/chassis.c:57-61` | `chassis_type_steering` 返回 `chassis_error` |
-| 4 | 底盘跟随默认关闭 | `application/cmd.h:29` | `CMD_CHASSIS_FOLLOWING` 宏仍是注释状态，默认走「不跟随」分支 |
+| 4 | ~~底盘跟随默认关闭~~ | `application/cmd.h:31` | ✅ V3.0.0 起 `CMD_CHASSIS_FOLLOWING` 已打开，默认走「跟随」分支（跟随环已验证） |
 | 5 | 单发节奏控制 | — | 连发目前是纯速度环，没有"每发间隔"的时间约束，射频全靠拨盘转速决定 |
 | 6 | 视觉模式下的发射控制 | `application/cmd.c:390-444` | 已填 `shootCMD`，但同时受 §6.1#6（连发不下发摩擦轮）与 §6.1#10（开火分支不可达）影响，整条路径实际不可用 |
 
@@ -1001,13 +1197,20 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | 12 | USB 初始化晚于 `vision_init()` | `RTOSTask/robotTask.c:93` vs `Core/Src/freertos.c:206` | `vision` 在 `robot_init()` 注册回调，`MX_USB_DEVICE_Init()` 却在 `defaultTask` 里执行；调度器启动初期 `cmd_work()` 若先发帧，CDC 尚未就绪 |
 | 13 | `pid_calculate()` 在 `ki = 0` 时除零 | `modules/pid.c:131-134` | 积分限幅按 `max_i / ki` 计算，`ki = 0` 时得 `±inf`，浮点不报错但**限幅完全失效**。云台三轴位置环与多个速度环正好 `ki = 0` |
 | 14 | TIM10 加热 PWM 周期约 16 s | `Core/Src/tim.c:43-45` | `PSC = 42000`、`ARR = 65535`，168 MHz 定时器时钟下计数 4 kHz、周期约 16.4 s。作为热惯量系统的慢 PWM 可接受（避免频繁通断），但与 100 ms 的 PID 更新节拍相差两个数量级，建议确认是否有意为之 |
-| 15 | DM 反馈 torque 解析掩码过宽 | `modules/DM_motor.c:168` | `torque = ((rx[4] << 8) \| rx[5]) & 0x7FFF` —— 按 DM 帧格式，`rx[4]` 的低 4 位属于 **kd**，torque 只有 12 位。`& 0x7FFF` 保留了 15 位，会把 kd 混进力矩；且随后按 `/4095.0f`（12 位）归一化，量纲也不自洽。当前力矩反馈只用于显示，未进控制环，故列为工程项而非阻塞项 |
-| 16 | DM 写寄存器用错下标 | `modules/DM_motor.c:362-363` | `DM_instance[idx]->ID`（`idx` 是**实例总数**，指向表尾之后）而非 `DM_instance[index_id]->ID`。一旦调用 `DM_Motor_writeParameters()` 就会读越界指针；当前无调用点，属潜在崩溃 |
+| 15 | DM 反馈 torque 解析掩码 | `modules/DM_motor.c:170` | 已修为 `& 0x0FFF`（12 位）并按 `TMAX` 归一化，与 DM 帧格式一致 | ✅ V3.0.0 已修复 |
+| 16 | DM 写寄存器用错下标 | `modules/DM_motor.c:371-372,423-424` | `DM_instance[idx]->ID`（`idx` 是**实例总数**，指向表尾之后）而非 `DM_instance[index_id]->ID`。注册 3 台时 `DM_instance[3] == NULL`，**一调用 `DM_Motor_writeParameters()` / `DM_Motor_mode()` / `saveParameters()` 就解引用空指针 → HardFault**。当前无调用点，属潜在崩溃 | ❌ 未修复 |
 | 17 | **V2.1.0 的积分钳位在 `ki = 0` 时失效** | `modules/pid.c:131-134` | 新钳位写成 `max_i / ki`，`ki = 0` 时得 `±inf`；若 `max_i` 也为 0 则得 `NaN`，比较恒假、钳位完全不生效。此时 `i_out ≡ 0` 无实际影响，但建议加 `ki > 0` 前置判断，避免以后有人给 `ki = 0` 的环配非零 `max_i` 时误以为限幅有效 |
 | 18 | `GIMBAL_DISABLE_RANGE` 注释仍标 rad | `application/gimbal.h:16` | V2.1.1 起该宏按 **deg** 使用（比较前乘 `GIMBAL_DEG_TO_RAD`），宏注释与实现相反，改动阈值前务必先看 §3.13 六 |
 | 19 | `gimbal_init()` 注释与 ID 配置不符 | `application/gimbal.c:17` | `@note` 仍写「当前均为 0x05/0x01」，实际已是 `0x01/0x02/0x03` 与 `0x11/0x12/0x13` |
-| 20 | `gimbal.h` big pitch 注释过期 | `application/gimbal.h:28` | 仍写「当前固定 π/2」，实际目标为 86° |
+| 20 | `gimbal.h` big pitch 注释过期 | `application/gimbal.h:28` | 仍写「当前固定 π/2」，实际目标为 88°（`GIMBAL_ENABLE_BIGPITCH_ANGLE`，`gimbal.h:18`） |
 | 21 | `serialTask` 取了 `IMU` 却未使用 | `RTOSTask/robotTask.c:218` | `IMU_data_s IMU = IMU_getData();` 之后没有任何引用；且打印的两列是不同物理量，看不出 pitch 跟随误差 |
+| 22 | **`pwm_dutyCycle()` 不钳位，占空比 > 1 会回绕** | `bsp/bsp_pwm.c:51` | `ccr` 是 `uint16_t`，TIM10 `ARR = 65535`。温控输出 `0.05 × (40 − T)`，温度低于 20 ℃ 即越过 1.0：`p = 1.0005 → ccr = 31`（0.05%），`p = 1.2 → 13 106`（20%），取低 16 位后表现为「越冷越不加热」。V2.1.2 把 `maxout` 提到 1.2（`robotTask.c:79`）正好放大了这条路径，低温下会连带卡住 IMU 校准门禁。建议在 `pwm_dutyCycle()` 内 clamp 到 [0, 1] |
+| 23 | `GIMBAL_ENABLE_BIGPITCH_ANGLE` 宏缺括号 | `application/gimbal.h:18` | 展开为 `88.0f * GIMBAL_DEG_TO_RAD`；单独使用正确，但参与除法时会先除后乘，量纲错。同 §3.12 六的减速比宏，建议整体加括号 |
+| 24 | **DM 单轴失败 → 全轴停发** | `modules/DM_motor.c:640-665` | `DM_Motor_pidWork()` 里三处 `return DM_motor_error` 在循环体内：任一台 `pid_calculate` 失败或 `sendMIT` 失败，本轮**所有** DM 电机都不发帧。持续出错会触发通信超时 → 三轴同时掉。应改 `continue` |
+| 25 | **DM 发送只校验正方向** | `modules/DM_motor.c:206-211` | 只有 `torque > TMAX` 等正向判断，没有 `fabsf` / `isfinite`。`torque = NaN` 能通过检查，转 `uint16_t` 后为 0 → **满负力矩**；负超限同样不报错。建议加 `isfinite` + `fabsf` |
+| 26 | **PVM 链路不通** | `modules/DM_motor.c:435-440,488-519` | 三个断点：`DM_Motor_mode()` 用错下标会 HardFault 且不更新本地 `control_mode`；`DM_motor_init()` 从不写 REG_CTRL_MODE；`pidWork` 发送循环不判模式，PVM 电机会收到 MIT 帧。详见 `docs/DM_motor代码审查.md` §五 |
+| 27 | **DM 反馈滤波在 CAN 中断里、位置与速度共用 alpha** | `modules/DM_motor.c:176-180` | 滤波写在 `DM_motor_canCallback()` 中，实际速率是 CAN 帧率（非 2 ms），`alpha` 必须按实测帧间隔设计；且位置反馈也一起被滤，等于往位置环里串滞后（big pitch `kd=0` 无阻尼可抵，振荡加剧）。建议拆成 `speed_alpha` 并挪到 2 ms 任务 |
+| 28 | 小陀螺转速是常量、无软启动 | `application/cmd.c:334,543` | `top_speed = top_rotate_speed`（固定 5 rad/s），不随摇杆变化；0→5 rad/s 是阶跃，切换瞬间四轮目标速度直接跳变。建议映射 ch2 或加一阶斜率限制 |
 
 ### 6.4 与旧版说明文档的差异
 
@@ -1027,45 +1230,51 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 
 ## 7. 参数速查
 
-### 7.1 机械参数（`application/chassis.c:73-77`）
+### 7.1 机械参数（`application/chassis.c:73-77`、`application/gimbal.h:18`）
 
 | 参数 | 值 | 单位 |
 | --- | --- | --- |
 | 底盘半径 `chassis_radius` | 280 | mm |
-| 轮毂半径 `tyre_radius` | 78.9 | mm |
-| 小陀螺目标转速 `gyroRotate` | 5.0 | rad/s |
+| 轮毂半径 `tyre_radius` | **72.0**（V3.0.0 实测修正，原 78.9） | mm |
+| 小陀螺目标转速 `top_rotate_speed` | 5.0（`cmd.c:566`） | rad/s |
 | 拨盘孔数 `SHOOT_DAIL_CNT` | 9 | 个 |
 | 摩擦轮失能阈值 | 1.0 | rpm |
+| big pitch 抬头角 `GIMBAL_ENABLE_BIGPITCH_ANGLE` | 88（V2.1.2） | deg |
 
 ### 7.2 电机 PID
 
 | 对象 | 环 | kp | ki | kd | max_i | maxout | 周期 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 底盘 M3508 | 速度 | 400 | 5 | 0 | 1000 | 8000 | 5 ms |
+| 底盘 M3508 | 速度 | **350** | 5 | 0 | 1000 | 8000 | 5 ms |
 | 摩擦轮 M3508 | 速度 | 60 | 0.1 | 0 | 500 | 8000 | 5 ms |
 | 拨盘 M2006 | 速度 | 140 | 1.0 | 0 | 3000 | 30000 | 5 ms |
-| DM yaw | 速度 | 1.0 | 0 | 0 | 4.0 | 28.0 | 2 ms |
-| DM yaw | 位置 | 1.0 | 0 | 0 | 2.0 | 100.0 | 2 ms |
-| DM big pitch | 速度 | 1.0 | 0.05 | 0 | 4.0 | 10.0 | 2 ms |
-| DM big pitch | 位置 | **6.0** | 0 | 0 | 2.0 | **3.0** | 2 ms |
+| DM yaw | 速度 | **1.1** | **0.005** | 0 | **0.1** | **8.0** | 2 ms |
+| DM yaw | 位置 | **14.0** | 0 | **80.0** | 0 | 10.0 | 2 ms |
+| DM big pitch | **PVM** | — | — | — | — | — | 2 ms |
 | DM small pitch | 速度 | 1.0 | 0.01 | 0 | 1.0 | 10.0 | 2 ms |
-| DM small pitch | 位置 | **22.0** | 0 | 0 | 2.0 | **9.0** | 2 ms |
-| 底盘跟随 | 位置 | 0.1 | 0 | 0 | 1.0 | 10.0 | 4 ms |
-| 小陀螺跟随 | 位置 | 0.1 | 2e-6 | 0 | 0.0087 | 1.0 | 4 ms |
-| IMU 加热 | 位置 | **0.10** | **0** | 0 | 0.88 | 0.9 | ~100 ms |
+| DM small pitch | 位置 | 22.0 | 0 | 0 | 2.0 | 9.0 | 2 ms |
+| 底盘跟随 | 位置 | **8.0** | 0 | 0 | 1.0 | **5.0** | 4 ms |
+| IMU 加热 | 位置 | 0.05 | 0 | 0 | 0.88 | 1.2 | ~100 ms |
 
-> DM 位置环的 `maxout` 单位是 N·m，超过 MIT 帧的 `TMAX` 时 `DM_motor_sendMIT()` 会**整帧拒发**（`modules/DM_motor.c:198-203`），不是限幅。三轴 MIT 帧上限：yaw `PMAX π / VMAX 10 / TMAX 28`，big pitch 与 small pitch `PMAX π / VMAX 30 / TMAX 10`。
+> DM 位置环的 `maxout` 单位是 N·m。V3.0.0 起三轴 MIT 帧上限统一为 `PMAX π / VMAX 30 / TMAX 10`；超过 `TMAX` 的 MIT 帧会被 `DM_motor_sendMIT()` **整帧拒发**（不是限幅）。
 >
-> V2.1.0 → V2.1.1 的变化：big pitch 位置 `kp 1.0 → 6.0`、`maxout 100 → 3.0`；small pitch 位置 `kp 1.0 → 22.0`、`maxout 100 → 9.0`；温控 `kp 0.20 → 0.10`、`ki 0.0032 → 0`。均为上车试凑值，尚无辨识数据支撑。
+> **big pitch 已改走 PVM（位置速度模式）**：位置环由电机内部执行，`gimbal_work()` 只下发 `(目标位置 88°, 限速 3 rad/s)`，上表的 kp/ki 不适用——**该模式尚未验证**。
+>
+> V2.1.1 → V2.1.2：big pitch 位置 `kp 6.0 → 16.0`、`maxout 3.0 → 5.0`；速度 `ki 0.05 → 0.02`、`max_i 4.0 → 1.5`；温控 `kp 0.10 → 0.05`、`maxout 0.9 → 1.2`。
+>
+> V2.1.2 → V3.0.0：yaw 位置 `10/0/400 → 14/0/80`、速度 `0.5/0.05/0.5/10 → 1.1/0.005/0.1/8`；底盘速度 `kp 400 → 350`；跟随环 `0.1/10 → 8.0/5.0`；big pitch 改 PVM。
 
-### 7.3 `cmd` 限幅与阈值（`application/cmd.c:475-495`）
+### 7.3 `cmd` 限幅与阈值（`application/cmd.c:557-613`）
 
 | 项 | 值 | 单位 |
 | --- | --- | --- |
 | 前进最大速度 `forward_speed` | 1.0 | m/s |
 | 横移最大速度 `turn_speed` | 1.0 | m/s |
 | 底盘自转最大 `chassis_rotate_speed` | 5.0 | rad/s |
+| 小陀螺目标转速 `top_rotate_speed` | **5.0**（V3.0.0） | rad/s |
 | 小陀螺最大 `chassis_top_speed` | 5.0 | rad/s |
+| 键鼠位移速度 `keyboard_moveSpeed` | **0.3**（V3.0.0） | m/s |
+| 键鼠云台灵敏度 `keyboard_rotateSpeed` | **0.005**（V3.0.0，注释建议 ≤0.05） | 单位/拍 |
 | 云台旋转速度 `gimbal_rotate_speed` | 1.0 | 单位/拍 |
 | pitch 速度 `pitch_speed` | 1.0 | 单位/拍 |
 | yaw 角度范围 | 30° ~ 210°（中心 120° ± 90°） | deg |
@@ -1089,7 +1298,12 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 - ✅ IMU 恒温校准 + Mahony/卡尔曼双算法可切换
 - ✅ 视觉通信链路（USB CDC + 通用帧 + 断线守护）
 - ✅ 发射机构（摩擦轮 + 拨盘）实装（**V2.1.0 上车验证**）
-- ✅ 云台 **pitch 双轴**（big pitch 固定 86° + small pitch 瞄准）接入 IMU 反馈闭环（**V2.1.1 上车验证**）
+- ✅ 云台 **pitch 双轴**（big pitch 抬头 88° + small pitch 瞄准）接入 IMU 反馈闭环（**V2.1.1 上车验证**，V2.1.2 参数加硬）
+- ✅ 云台 **yaw** 闭环（MIT + IMU 位置 / 陀螺速度，kp14 / kd80 / 速度 1.1）——**V3.0.0 上车验证**
+- ✅ **小陀螺**（5 rad/s，`workFlag=2` 路径打通）——**V3.0.0 上车验证**
+- ✅ **底盘跟随**（kp 8 / maxout 5，改读 DM yaw 编码器）——**V3.0.0 上车验证**
+- ✅ **键鼠控制**实装：WASD 位移、鼠标云台、Q 抬头低头、Shift 小陀螺（V3.0.0）
+- ✅ 底盘解算方向、轮径（72 mm）、姿态角符号修正（V3.0.0）
 - ✅ 云台三轴 DM 电机独立 ID、迁至 CAN2、MIT 帧参数按实测重设（V2.1.1）
 - ✅ IMU 校准门禁恢复，yaw 修正量不再取上电瞬间值（V2.1.1）
 - ✅ PID 模式位化、前馈独立成 `feedback` 模块
@@ -1097,13 +1311,13 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 
 ### 8.2 下一阶段（建议顺序）
 
-1. **云台 yaw 验证** —— 当前最大的未验证项。上机前必须先修 §6.1#12（失能流程卡在已摘除的 yaw）与 #3（跟随环读未注册电机），再给 yaw 做方向与零点标定；
-2. **小陀螺模式修复** —— §6.1#1，需同时解决「底盘被误失能」与「`top_speed` 无消费者」两个问题；
-3. **pitch 整定收尾** —— big pitch `kp = 6`、small pitch `kp = 22` 是上车试凑值，建议按 `.analysis_yaw/` 的方法补阶跃 / 频响记录后再定稿；
-4. **把前馈接上** —— `feedback` 模块与 `f_out` 通路都空着（§6.3#9），pitch 的重力补偿是目前最明显的性能缺口；
-5. **发射机构单发与射频控制** —— 补 `workFlag == 4`，修连发不下发摩擦轮（§6.1#6），并给连发加最小间隔；
-6. **加固通信层** —— 补 `data_len` 校验（§6.1#8）与删除 `vision.c` 的冗余 40 字节缓冲（§6.1#9），这两处直接对上位机的输入做无界 `memcpy`；
-7. **提交 V2.1.1** —— 当前改动仍在工作区，建议先提交再开 yaw 验证，避免两批整定混在同一份 diff 里；
+1. **big pitch PVM 收尾** —— 先把 §6.3#16（空指针）、#24（单轴失败全轴停发）、#25（NaN/负值）修掉，再按 `docs/DM_motor代码审查.md` §5.6 的排查顺序接模式写入、本地状态同步与 `pidWork` 模式判断；若 PVM 调不顺，退回 MIT + MCU 闭环；
+2. **yaw 余振阻尼** —— 3.1 Hz 余振 ζ≈0.01，先把速度环 `kp` 提到 1.6（内环 ≈3.6 Hz）、位置环收到 10~12，再按 `.analysis_yaw/` 的方法补阶跃/频响记录；
+3. **把前馈接上** —— `feedback` 模块与 `f_out` 通路都空着（§6.3#9），pitch 的重力补偿是目前最明显的性能缺口；
+4. **发射机构单发与射频控制** —— 补 `workFlag == 4`，修连发不下发摩擦轮（§6.1#6），并给连发加最小间隔；
+5. **加固通信层** —— 补 `data_len` 校验（§6.1#8）与删除 `vision.c` 的冗余 40 字节缓冲（§6.1#9），这两处直接对上位机的输入做无界 `memcpy`；
+6. **视觉闭环联调** —— 视觉分支的位语义相反（§6.1#11）与开火分支不可达（§6.1#10）要先修；
+7. **提交 V3.0.0** —— V2.1.2 与 V3.0.0 的改动都还在工作区，建议先提交再开下一轮，避免两批整定混在同一份 diff 里；
 8. **同步更新根目录 `README.md`** —— 按 §6.4 的差异表逐条修正，或直接用本文替换其中的架构章节；
 9. **补齐飞书文档对应内容** —— 见文首说明。
 
@@ -1112,7 +1326,9 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 ## 附录 A · 提交记录
 
 ```
-（未提交）  2026-11-19  V2.1.1 云台 pitch 双轴上车验证；修复云台映射 / 使能 / 掩码缺陷
+（未提交）  2026-11-29  V3.0.0（v30.0）云台 yaw / 小陀螺 / 底盘跟随上车验证；键鼠控制实装（位移 / 小陀螺 / 抬头低头）
+（未提交）  2026-11-20  V2.1.2 云台 big pitch 参数调整：kp 6→16、maxout 3→5、抬头角 86°→88°
+c8ad9ab  2026-11-19  V2.1.1 已验证云台 pitch
 1343ab3  2026-11-16  V2.1.0 底盘与发射机构上车验证，修复若干缺陷
 fb3960b  2026-11-09  V2.0.0 新增云台及发射机构，待验证
 3853388  2026-11-02  V1.1.0新增底盘
@@ -1141,12 +1357,12 @@ f54c2d8  2026-09-27  底盘跟随v1
 
 | 模块 | 文件 | 行数 | 职责 |
 | --- | --- | --- | --- |
-| 指令 | [cmd.c](application/cmd.c) / [cmd.h](application/cmd.h) | 671 / 122 | 模式解析、限幅、状态汇总 |
-| 底盘 | [chassis.c](application/chassis.c) / [chassis.h](application/chassis.h) | 276 / 76 | 逆解 + 四轮速度环 |
-| 云台 | [gimbal.c](application/gimbal.c) / [gimbal.h](application/gimbal.h) | 236 / 57 | 三轴位置环 + IMU 反馈接管 |
+| 指令 | [cmd.c](application/cmd.c) / [cmd.h](application/cmd.h) | 767 / 124 | 模式解析、限幅、键鼠、状态汇总 |
+| 底盘 | [chassis.c](application/chassis.c) / [chassis.h](application/chassis.h) | 277 / 79 | 逆解 + 四轮速度环 |
+| 云台 | [gimbal.c](application/gimbal.c) / [gimbal.h](application/gimbal.h) | 252 / 58 | 三轴位置环 + IMU 反馈接管 |
 | 发射 | [shoot.c](application/shoot.c) / [shoot.h](application/shoot.h) | 178 / 51 | 摩擦轮 + 拨盘 |
 | DJI 电机 | [DJI_motor.c](modules/DJI_motor.c) / [DJI_motor.h](modules/DJI_motor.h) | 455 / 145 | M2006/M3508/GM6020 双环 |
-| DM 电机 | [DM_motor.c](modules/DM_motor.c) / [DM_motor.h](modules/DM_motor.h) | 588 / 276 | MIT/PVT/闭环 + 50 项寄存器读写 |
+| DM 电机 | [DM_motor.c](modules/DM_motor.c) / [DM_motor.h](modules/DM_motor.h) | 686 / 338 | MIT/PVM/PVT/闭环 + 寄存器读写 |
 | PID | [pid.c](modules/pid.c) / [pid.h](modules/pid.h) | 159 / 130 | 7 位模式的可裁剪 PID |
 | 前馈 | [feedback.c](modules/feedback.c) / [feedback.h](modules/feedback.h) | 107 / 105 | 速度/加速度/摩擦/重力补偿 |
 | 姿态 | [IMU.c](modules/IMU.c) / [IMU.h](modules/IMU.h) | 441 / 159 | 解算 + 滤波 + 温控 + 校准 |
@@ -1155,8 +1371,8 @@ f54c2d8  2026-09-27  底盘跟随v1
 | 通信 | [protocol.c](modules/protocol.c) / [vision.c](modules/vision.c) / [crc.c](modules/crc.c) | 71 / 119 / 116 | 通用帧 + 视觉 + CRC8/16 |
 | 输入 | [remote.c](modules/remote.c) / [deamon.c](modules/deamon.c) | 124 / 87 | DBUS 解析 + 掉线守护 |
 | 底层 | [bsp_can.c](bsp/bsp_can.c) / [bsp_spi.c](bsp/bsp_spi.c) / [bsp_usb.c](bsp/bsp_usb.c) / [bsp_pwm.c](bsp/bsp_pwm.c) / [bsp_dwt.c](bsp/bsp_dwt.c) / [serial.c](bsp/serial.c) | 3171 / 4481 / 1134 / 1879 / 852 / 4111 B | HAL 薄封装 |
-| 任务 | [robotTask.c](RTOSTask/robotTask.c) | 225 | 初始化 + 9 个任务体 |
+| 任务 | [robotTask.c](RTOSTask/robotTask.c) | 248 | 初始化 + 9 个任务体 |
 
 ---
 
-*最后更新：2026-11-19 · 对应 **V2.1.1**（工作区，未提交；基线提交 `1343ab3` 为 V2.1.0）*
+*最后更新：2026-11-20 · 对应 **V2.1.2**（工作区，未提交；基线提交 `c8ad9ab` 为 V2.1.1）*

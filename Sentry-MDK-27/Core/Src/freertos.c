@@ -1,4 +1,4 @@
-﻿/* USER CODE BEGIN Header */
+/* USER CODE BEGIN Header */
 /**
   ******************************************************************************
   * File Name          : freertos.c
@@ -101,7 +101,7 @@ osThreadId_t IMUHandle;
 const osThreadAttr_t IMU_attributes = {
   .name = "IMU",
   .stack_size = 512 * 4,
-  .priority = (osPriority_t) osPriorityLow,
+  .priority = (osPriority_t) osPriorityHigh,
 };
 /* Definitions for Shoot */
 osThreadId_t ShootHandle;
@@ -109,6 +109,13 @@ const osThreadAttr_t Shoot_attributes = {
   .name = "Shoot",
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for Buzzer */
+osThreadId_t BuzzerHandle;
+const osThreadAttr_t Buzzer_attributes = {
+  .name = "Buzzer",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityLow,
 };
 
 /* Private function prototypes -----------------------------------------------*/
@@ -125,6 +132,7 @@ extern void deamonTask(void *argument);
 extern void cmdTask(void *argument);
 extern void imuTask(void *argument);
 extern void shootTask(void *argument);
+extern void buzzerTask(void *argument);
 
 extern void MX_USB_DEVICE_Init(void);
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
@@ -182,6 +190,9 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of Shoot */
   ShootHandle = osThreadNew(shootTask, NULL, &Shoot_attributes);
+
+  /* creation of Buzzer */
+  BuzzerHandle = osThreadNew(buzzerTask, NULL, &Buzzer_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */

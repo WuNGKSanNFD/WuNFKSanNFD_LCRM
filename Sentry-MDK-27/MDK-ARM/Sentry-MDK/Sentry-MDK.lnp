@@ -53,6 +53,7 @@
 "sentry-mdk\protocol.o"
 "sentry-mdk\vision.o"
 "sentry-mdk\feedback.o"
+"sentry-mdk\buzzer.o"
 "sentry-mdk\cmd.o"
 "sentry-mdk\chassis.o"
 "sentry-mdk\gimbal.o"

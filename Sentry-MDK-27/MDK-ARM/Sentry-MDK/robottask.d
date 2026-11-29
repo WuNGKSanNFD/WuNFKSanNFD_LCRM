@@ -69,6 +69,7 @@ sentry-mdk\robottask.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd
 sentry-mdk\robottask.o: ../modules/vision.h
 sentry-mdk\robottask.o: ../modules/protocol.h
 sentry-mdk\robottask.o: ../modules/crc.h
+sentry-mdk\robottask.o: ../modules/buzzer.h
 sentry-mdk\robottask.o: ../application/chassis.h
 sentry-mdk\robottask.o: ../modules/DJI_motor.h
 sentry-mdk\robottask.o: ../bsp/bsp_can.h

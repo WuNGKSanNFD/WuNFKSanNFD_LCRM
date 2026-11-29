@@ -45,14 +45,15 @@ sentry-mdk\shoot.o: ../bsp/bsp_can.h
 sentry-mdk\shoot.o: ../Core/Inc/can.h
 sentry-mdk\shoot.o: D:\Keil\ARM\ARMCC\Bin\..\include\stdlib.h
 sentry-mdk\shoot.o: ..\application\cmd.h
+sentry-mdk\shoot.o: ../modules/buzzer.h
+sentry-mdk\shoot.o: ../bsp/bsp_pwm.h
+sentry-mdk\shoot.o: ../Core/Inc/tim.h
 sentry-mdk\shoot.o: ../modules/DM_motor.h
 sentry-mdk\shoot.o: ../modules/IMU.h
 sentry-mdk\shoot.o: ../modules/BMI088.h
 sentry-mdk\shoot.o: ../bsp/bsp_spi.h
 sentry-mdk\shoot.o: ../Core/Inc/spi.h
 sentry-mdk\shoot.o: ../modules/deamon.h
-sentry-mdk\shoot.o: ../bsp/bsp_pwm.h
-sentry-mdk\shoot.o: ../Core/Inc/tim.h
 sentry-mdk\shoot.o: ../modules/mahony.h
 sentry-mdk\shoot.o: ../modules/kalman_filter.h
 sentry-mdk\shoot.o: ../modules/matrix.h

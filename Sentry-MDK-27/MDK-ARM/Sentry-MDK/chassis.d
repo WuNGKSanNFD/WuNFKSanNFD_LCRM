@@ -46,13 +46,14 @@ sentry-mdk\chassis.o: ../Core/Inc/can.h
 sentry-mdk\chassis.o: D:\Keil\ARM\ARMCC\Bin\..\include\stdlib.h
 sentry-mdk\chassis.o: ../modules/DM_motor.h
 sentry-mdk\chassis.o: ..\application\cmd.h
+sentry-mdk\chassis.o: ../modules/buzzer.h
+sentry-mdk\chassis.o: ../bsp/bsp_pwm.h
+sentry-mdk\chassis.o: ../Core/Inc/tim.h
 sentry-mdk\chassis.o: ../modules/IMU.h
 sentry-mdk\chassis.o: ../modules/BMI088.h
 sentry-mdk\chassis.o: ../bsp/bsp_spi.h
 sentry-mdk\chassis.o: ../Core/Inc/spi.h
 sentry-mdk\chassis.o: ../modules/deamon.h
-sentry-mdk\chassis.o: ../bsp/bsp_pwm.h
-sentry-mdk\chassis.o: ../Core/Inc/tim.h
 sentry-mdk\chassis.o: ../modules/mahony.h
 sentry-mdk\chassis.o: ../modules/kalman_filter.h
 sentry-mdk\chassis.o: ../modules/matrix.h

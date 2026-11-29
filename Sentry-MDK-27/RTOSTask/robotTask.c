@@ -5,6 +5,9 @@ void robot_init(void)
 {
   //remote
   remote_init();
+  
+  //蜂鸣器
+  buzzer_init();
  
   
   //串口调试初始化
@@ -56,7 +59,7 @@ void robot_init(void)
     .mahony = {
       .kp = 1.0f,//重力修正比例增益
       .ki = 0.0f,//零偏积分增益（0=关闭）
-      .dt = 0.00114f,//更新周期，与IMU控制周期一致
+      .dt = 0.00100f,//更新周期，与IMU控制周期一致
     },
     
     //yaw机械中位与编码器的修正由 cmd 在校准完成后经 IMU_setYawOffset() 写入（须与 gimbal.initYawAngle 一致）
@@ -72,11 +75,11 @@ void robot_init(void)
     
     //温控PID参数
     .pid_heat = {
-      .kp = 0.10f,//1600/5000
-      .ki = 0.000f,//0.2×800Hz×100ms/5000
+      .kp = 0.06f,//1600/5000
+      .ki = 0.001f,//0.2×800Hz×100ms/5000
       .kd = 0,//示例 Kd=0
-      .max_i = 0.88f,//4400/5000
-      .maxout = 0.9f,//4500/5000
+      .max_i = 0.08f,//4400/5000
+      .maxout = 0.5f,//4500/5000
       .dead = 0,//死区
       .pid_mode = pid_mode_normal,//普通位置式PID，与示例一致
       .epsilon = 0,//积分分离参数（普通模式不使用）
@@ -139,7 +142,9 @@ void motorTask(void *argument)
     DJI_Motor_work();//内部已完成位置环/速度环计算与发帧
     //大 yaw 关节的闭环方式由注册参数决定，需切换时调用 DM_Motor_setPidMode()
     DM_Motor_pidWork();
-    osDelay(2);
+    osDelay(1);
+    DM_Motor_PVMcontrol();
+    osDelay(1);
   }
 }
 
@@ -185,6 +190,16 @@ void shootTask(void *argument)
   }
 }
 
+/*************************蜂鸣器****************************/
+
+void buzzerTask(void *argument)
+{
+  for(;;)
+  {
+    buzzer_work();
+    osDelay(100);
+  }  
+}
 
 /************************串口****************************/
 void serialTask(void *argument)
@@ -194,9 +209,11 @@ void serialTask(void *argument)
 //  DJI_motor_rxData_s chassis_2;
 //  DJI_motor_rxData_s chassis_3;
 //  DJI_motor_rxData_s chassis_4;
-  
+    DM_motor_rxData_s yaw;
     DM_motor_rxData_s big_pitch;
     DM_motor_rxData_s small_pitch;
+  
+    
   for(;;)
   { 
     //底盘
@@ -213,13 +230,19 @@ void serialTask(void *argument)
 //    Serial_Printf(&huart6,"%.6f,%.6f\n",chassis_2.speed, chassis.chassis_speed[1]);
 
     //云台
+    DM_motor_getData(0x1, &yaw);
     DM_motor_getData(0x2, &big_pitch);
     DM_motor_getData(0x3, &small_pitch);
     IMU_data_s IMU = IMU_getData();
-    Serial_Printf(&huart6,"%.6f, %.6f\n",small_pitch.speed, big_pitch.position);
-   
-    
-    osDelay(5);
+    cmd_gimbalCMD_s gimbal = cmd_gimbalGetCMD();
+//    Serial_Printf(&huart6,"%.6f, %.6f, %.6f, %.6f\n",IMU.filter_yaw, gimbal.small_yaw, IMU.gyro_z, yaw.speed);
+//    Serial_Printf(&huart6,"%.6f\n",big_pitch.speed);
+//    float aphla = 0.9f;
+//    static float last_filter = 0;
+//    float filter = big_pitch.speed * (1.0f - aphla) + last_filter * aphla;
+//    last_filter = filter;
+    Serial_Printf(&huart6,"%.6f\n", yaw.speed);
+    osDelay(2);
   }
 }
 

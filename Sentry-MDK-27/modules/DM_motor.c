@@ -7,6 +7,7 @@
 
 
 /***********************************私有变量及函数**************************************/
+//输入反馈
 typedef struct
 {
   float speed;
@@ -20,6 +21,8 @@ typedef struct
   uint8_t MST_ID;             //电机反馈ID
   DM_motor_workstatus_e workstatus;   //电机工作状态
   DM_motor_controlMode_e control_mode;//电机控制模式
+  
+  float feedback_alpha;//反馈滤波
   DM_motor_rxData_s rx_data;          //反馈数据
   DM_motor_registerData_s reg_data;   //寄存器数据
   
@@ -28,6 +31,7 @@ typedef struct
   uint8_t callbackFlag;     //发送是否接收标志位
   
   DM_motor_MITconfig_s MITconfig; //mit模式参数
+  DM_motor_PVMconfig_s PVMconfig; //位置速度模式参数
   DM_motor_PVTconfig_s PVTconfig; //pvt模式参数
   
   //pid参数
@@ -109,8 +113,6 @@ static void DM_motor_writeAddress(DM_motor_registerData_s *regs, DM_motor_regist
 }
 
 
-
-
 //按 ID 查找实例
 static DM_motor_status_e DM_motor_pairInstance(uint8_t motor_ID,uint8_t *index_id)
 {
@@ -164,12 +166,18 @@ static void DM_motor_canCallback(can_Rxdata_s * can_rxdata)
       else
       {   
         uint16_t position = ((can_rxdata->rx_data[1] << 8) | can_rxdata->rx_data[2]) & 0xFFFF;
-        uint16_t speed    = ((can_rxdata->rx_data[3] << 4) | (can_rxdata->rx_data[4] >> 4)) & 0x7FFF;
-        uint16_t torque   = ((can_rxdata->rx_data[4] << 8) | (can_rxdata->rx_data[5])) & 0x7FFF;
+        uint16_t speed    = ((can_rxdata->rx_data[3] << 4) | (can_rxdata->rx_data[4] >> 4)) & 0x0FFF;
+        uint16_t torque   = ((can_rxdata->rx_data[4] << 8) | (can_rxdata->rx_data[5])) & 0x0FFF;
         
         DM_instance[i]->rx_data.err     = can_rxdata->rx_data[0] >> 4;
-        DM_instance[i]->rx_data.position = (position / 65535.0f) * 2.0f * DM_instance[i]->reg_data.PMAX - DM_instance[i]->reg_data.PMAX;
-        DM_instance[i]->rx_data.speed   = (speed    / 4095.0f) * 2.0f * DM_instance[i]->reg_data.VMAX - DM_instance[i]->reg_data.VMAX;
+        
+        
+        //滤波
+        float raw_position = (position / 65535.0f) * 2.0f * DM_instance[i]->reg_data.PMAX - DM_instance[i]->reg_data.PMAX;
+        float raw_speed = (speed / 4095.0f) * 2.0f * DM_instance[i]->reg_data.VMAX - DM_instance[i]->reg_data.VMAX;
+        
+        DM_instance[i]->rx_data.position = DM_instance[i]->feedback_alpha * DM_instance[i]->rx_data.position + (1.0f - DM_instance[i]->feedback_alpha) * raw_position;
+        DM_instance[i]->rx_data.speed   = DM_instance[i]->feedback_alpha * DM_instance[i]->rx_data.speed + (1.0f - DM_instance[i]->feedback_alpha) * raw_speed;
         DM_instance[i]->rx_data.torque  = (torque / 4095.0f) * 2.0f * DM_instance[i]->reg_data.TMAX - DM_instance[i]->reg_data.TMAX;
         DM_instance[i]->rx_data.T_MOS   = can_rxdata->rx_data[6];
         DM_instance[i]->rx_data.T_Rotor = can_rxdata->rx_data[7];
@@ -185,15 +193,15 @@ static void DM_motor_canCallback(can_Rxdata_s * can_rxdata)
 static DM_motor_status_e DM_motor_sendMIT(DM_motor_instance_s *motor)
 {
   //检测发送指令是否合法
-  if(motor->MITconfig.torque != 0 && (motor->MITconfig.position != 0 
-                                      || motor->MITconfig.speed != 0 
-                                      || motor->MITconfig.kp != 0 
-                                      || motor->MITconfig.kd != 0))
-  {
-    return DM_motor_error;
-  }
-  else if(motor->MITconfig.speed != 0 && (motor->MITconfig.position != 0 || motor->MITconfig.kp != 0))
-    return DM_motor_error;
+//  if(motor->MITconfig.torque != 0 && (motor->MITconfig.position != 0 
+//                                      || motor->MITconfig.speed != 0 
+//                                      || motor->MITconfig.kp != 0 
+//                                      || motor->MITconfig.kd != 0))
+//  {
+//    return DM_motor_error;
+//  }
+//  else if(motor->MITconfig.speed != 0 && (motor->MITconfig.position != 0 || motor->MITconfig.kp != 0))
+//    return DM_motor_error;
   
   if(motor->MITconfig.position > motor->reg_data.PMAX 
     || motor->MITconfig.speed > motor->reg_data.VMAX 
@@ -240,6 +248,8 @@ DM_motor_status_e DM_motor_init(DM_motor_config_s *config)
   DM_instance[idx]->motor_type    = config->motor_type;  
   DM_instance[idx]->hcan          = config->hcan;
   
+  DM_instance[idx]->feedback_alpha= config->feedback_alpha;
+  
   DM_instance[idx]->reg_data.PMAX = config->PMAX;
   DM_instance[idx]->reg_data.VMAX = config->VMAX;
   DM_instance[idx]->reg_data.TMAX = config->TMAX;
@@ -257,7 +267,6 @@ DM_motor_status_e DM_motor_init(DM_motor_config_s *config)
   can_config->callback  = DM_motor_canCallback;
   
   can_rxConfigInit(can_config);
-  free(can_config);
   
   can_Serviceinit(config->hcan);
   
@@ -411,8 +420,8 @@ DM_motor_status_e DM_Motor_saveParameters(uint8_t id)
   DM_instance[index_id]->tx_data.len   = 4;
   DM_instance[index_id]->tx_data.tx_id = 0x7FF;
               
-  DM_instance[index_id]->tx_data.tx_data[0] = DM_instance[idx]->ID & 0xFF;
-  DM_instance[index_id]->tx_data.tx_data[1] = (DM_instance[idx]->ID >> 8) & 0xFF;
+  DM_instance[index_id]->tx_data.tx_data[0] = DM_instance[index_id]->ID & 0xFF;
+  DM_instance[index_id]->tx_data.tx_data[1] = (DM_instance[index_id]->ID >> 8) & 0xFF;
   DM_instance[index_id]->tx_data.tx_data[2] = 0xAA;
   DM_instance[index_id]->tx_data.tx_data[3] = 0x01;
 
@@ -450,11 +459,60 @@ DM_motor_status_e DM_Motor_MITcontrol(void)
 {
   for(uint8_t i = 0; i < idx; i++)
   {
-      if(DM_instance[i]->workstatus != DM_enable)
-      return DM_motor_error;
+    if(DM_instance[i]->workstatus != DM_enable)
+      continue;
+    
+    if(DM_instance[i]->control_mode != DM_MIT)
+      continue;
     
     if(DM_motor_sendMIT(DM_instance[i]) != DM_motor_ok)
       return DM_motor_error;
+  }
+  
+  return DM_motor_ok;
+}
+
+//设置速度位置模式参数值
+DM_motor_status_e DM_motor_setPVMconfig(uint8_t id,float position, float speed)
+{
+  uint8_t index_id = 0;
+  if(DM_motor_pairInstance(id,&index_id) != DM_motor_ok)
+    return DM_motor_error;
+  
+  DM_instance[index_id]->PVMconfig.position = position;
+  DM_instance[index_id]->PVMconfig.speed    = speed;     
+  return DM_motor_ok;
+}
+
+//速度位置模式
+DM_motor_status_e DM_Motor_PVMcontrol(void)
+{
+  for(uint8_t i = 0; i < idx; i++)
+  {
+    if(DM_instance[i]->workstatus != DM_enable)
+      continue;
+    
+    if(DM_instance[i]->control_mode != DM_PVM)
+      continue;
+    
+    uint32_t p_des = 0;
+    uint32_t v_des = 0;
+    memcpy(&p_des, &DM_instance[i]->PVMconfig.position, 4);
+    memcpy(&v_des, &DM_instance[i]->PVMconfig.speed, 4);
+
+    DM_instance[i]->tx_data.hcan  = DM_instance[i]->hcan;
+    DM_instance[i]->tx_data.len   = 8;
+    DM_instance[i]->tx_data.tx_id = DM_instance[i]->ID | 0x100;
+    DM_instance[i]->tx_data.tx_data[0] = p_des;
+    DM_instance[i]->tx_data.tx_data[1] = p_des >> 8;
+    DM_instance[i]->tx_data.tx_data[2] = p_des >> 16;
+    DM_instance[i]->tx_data.tx_data[3] = p_des >> 24;
+    DM_instance[i]->tx_data.tx_data[4] = v_des;
+    DM_instance[i]->tx_data.tx_data[5] = v_des >> 8;
+    DM_instance[i]->tx_data.tx_data[6] = v_des >> 16;
+    DM_instance[i]->tx_data.tx_data[7] = v_des >> 24;
+     
+    can_SendData(&DM_instance[i]->tx_data);  
   }
   
   return DM_motor_ok;
@@ -480,8 +538,11 @@ DM_motor_status_e DM_Motor_PVTcontrol(void)
 {
   for(uint8_t i = 0; i < idx; i++)
   {
-      if(DM_instance[i]->workstatus == DM_disable)
-      return DM_motor_error;
+    if(DM_instance[i]->workstatus == DM_disable)
+      continue;
+    
+    if(DM_instance[i]->control_mode != DM_PVT)
+      continue;
     
     if(DM_instance[i]->PVTconfig.max_speed == 0 || DM_instance[i]->PVTconfig.max_torque == 0)
       return DM_motor_error;
@@ -492,6 +553,9 @@ DM_motor_status_e DM_Motor_PVTcontrol(void)
     uint16_t v_des = (uint16_t)(DM_instance[i]->PVTconfig.max_speed * 100);
     uint16_t i_des = (uint16_t)(DM_instance[i]->PVTconfig.max_torque * 10000);
     
+    DM_instance[i]->tx_data.hcan  = DM_instance[i]->hcan;
+    DM_instance[i]->tx_data.len   = 8;
+    DM_instance[i]->tx_data.tx_id = DM_instance[i]->ID | 0x300;
     DM_instance[i]->tx_data.tx_data[0] = p_des;
     DM_instance[i]->tx_data.tx_data[1] = p_des >> 8;
     DM_instance[i]->tx_data.tx_data[2] = p_des >> 16;
@@ -557,6 +621,9 @@ DM_motor_status_e DM_Motor_pidWork(void)
   for(uint8_t i = 0; i < idx; i++)
   {
     if(DM_instance[i]->workstatus != DM_enable)
+      continue;
+    
+    if(DM_instance[i]->control_mode != DM_PID)
       continue;
     
     //未使用外部反馈时取 CAN 反馈

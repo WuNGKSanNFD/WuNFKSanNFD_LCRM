@@ -13,9 +13,10 @@
 #include "DM_motor.h"
 
 /***************************宏*****************************/
-#define GIMBAL_DISABLE_RANGE    0.5f                    //可失能角度判定范围 rad
+#define GIMBAL_DISABLE_RANGE    1.0f                    //可失能角度判定范围 rad
 #define GIMBAL_DEG_TO_RAD       (3.1415926f / 180.0f)   //度转弧度
-
+#define GIMBAL_RPM_TO_RAD       (2.0f * 3.1415926f / 60.0f) //转速转角速度
+#define GIMBAL_ENABLE_BIGPITCH_ANGLE    88.0f * GIMBAL_DEG_TO_RAD
 
 /***************************结构体*****************************/
 /**

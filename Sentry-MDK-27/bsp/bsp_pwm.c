@@ -1,4 +1,4 @@
-﻿#include "bsp_pwm.h"
+#include "bsp_pwm.h"
 
 /************************私有函数****************************/
 /**
@@ -32,6 +32,7 @@ void pwm_init(pwm_config_s *instance)
   pwm_instance[idx]->htim    = instance->htim;   
   pwm_instance[idx]->Channel = instance->Channel;
   pwm_instance[idx]->pwm_moduleCallback = instance->pwm_moduleCallback;
+  
   //启用tim定时器pwm比较中断模式
   HAL_TIM_PWM_Start_IT(pwm_instance[idx]->htim,pwm_instance[idx]->Channel);
   //初始化CCR为0
@@ -54,7 +55,17 @@ void pwm_dutyCycle(uint8_t id,float percent)
   }
 }
 
-
+//修改重装值
+void pwm_setARR(uint8_t id,uint16_t arr)
+{
+  for(uint8_t i = 0; i < idx; i++)
+  {
+    if(id == pwm_instance[i]->id)
+    {
+      __HAL_TIM_SET_AUTORELOAD(pwm_instance[i]->htim, arr);
+    }
+  }
+}
 
 /**************************中断回调***********************/
 

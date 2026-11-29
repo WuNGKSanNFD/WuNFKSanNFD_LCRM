@@ -26,33 +26,34 @@ void gimbal_init(void)
     .motor_type   = DM_J4310,
     .ID           = 0x01,
     .MST_ID       = 0x11,
-    .control_mode = DM_MIT,
+    .control_mode = DM_PID,
     .pidMode      = DM_motor_pidPosition, //闭环模式：位置环（目标/反馈均为 rad）
-    .hcan         = &hcan2,
+    .hcan         = &hcan1,
     .PMAX         = 3.1415926f,
-    .VMAX         = 10.0f,
-    .TMAX         = 28.0f,
+    .VMAX         = 30.0f,
+    .TMAX         = 10.0f,
+    .feedback_alpha= 0.0f,
     
     //速度环：小陀螺用
     .pid_speed = {
-      .kp     = 1.0f,
-      .ki     = 0.0f,
-      .kd     = 0,
-      .max_i  = 4.0f,      //积分限幅
-      .maxout = 28.0f,     //输出限幅
+      .kp     = 1.1f,
+      .ki     = 0.005f,
+      .kd     = 0.0f,
+      .max_i  = 0.1f,      //积分限幅
+      .maxout = 8.0f,     //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
     },
     
     //位置环：底盘反扭/跟随用
     .pid_position = {
-      .kp     = 1.0f,
-      .ki     = 0,
-      .kd     = 0,
-      .max_i  = 2.0f,      //积分限幅
-      .maxout = 100.0f,    //输出限幅
+      .kp     = 14.0f,
+      .ki     = 0.00f,
+      .kd     = 80.0f,
+      .max_i  = 0.0f,      //积分限幅
+      .maxout = 10.0f,    //输出限幅
       .dead   = 0,         //死区
-      .pid_mode = pid_mode_i_separation,
+      .pid_mode = pid_mode_normal,
     },
   };
   
@@ -61,19 +62,20 @@ void gimbal_init(void)
     .motor_type   = DM_J4310,
     .ID           = 0x02,
     .MST_ID       = 0x12,
-    .control_mode = DM_MIT,
+    .control_mode = DM_PVM,
     .pidMode      = DM_motor_pidPosition, //闭环模式：位置环（目标/反馈均为 rad）
     .hcan         = &hcan2,
     .PMAX         = 3.1415926f,
     .VMAX         = 30.0f,
     .TMAX         = 10.0f,
+    .feedback_alpha= 0.8f,
     
     //速度环：小陀螺用
     .pid_speed = {
-      .kp     = 1.0f,
-      .ki     = 0.05f,
+      .kp     = 1.1f,
+      .ki     = 0.01f,
       .kd     = 0,
-      .max_i  = 4.0f,      //积分限幅
+      .max_i  = 2.0f,      //积分限幅
       .maxout = 10.0f,     //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
@@ -81,11 +83,11 @@ void gimbal_init(void)
     
     //位置环：底盘反扭/跟随用
     .pid_position = {
-      .kp     = 6.0f,
+      .kp     = 7.0f,
       .ki     = 0,
       .kd     = 0,
       .max_i  = 2.0f,      //积分限幅
-      .maxout = 3.0f,    //输出限幅
+      .maxout = 5.0f,    //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_i_separation,
     },
@@ -96,12 +98,13 @@ void gimbal_init(void)
     .motor_type   = DM_J4310,
     .ID           = 0x03,
     .MST_ID       = 0x013,
-    .control_mode = DM_MIT,
+    .control_mode = DM_PID,
     .pidMode      = DM_motor_pidPosition, //闭环模式：位置环（目标/反馈均为 rad）
     .hcan         = &hcan2,
     .PMAX         = 3.1415926f,
     .VMAX         = 30.0f,
     .TMAX         = 10.0f,
+    .feedback_alpha= 0.0f,
     
     //速度环：小陀螺用
     .pid_speed = {
@@ -136,7 +139,7 @@ void gimbal_init(void)
 /** @brief 使能三轴电机（未检查 DM_motor_enable 返回值） */
 void gimbal_enable(void)
 {
-  DM_motor_disable(gimbal->yaw_motor.ID);
+  DM_motor_enable(gimbal->yaw_motor.ID);
   DM_motor_enable(gimbal->big_pitch_motor.ID);
   DM_motor_enable(gimbal->small_pitch_motor.ID);
   gimbal->workStatus = 1;
@@ -173,7 +176,7 @@ gimbal_status_e gimbal_work(void)
   IMU_data_s IMU_data = IMU_getData();
   
   static uint8_t last_workStatus = 0;   //上一周期使能状态，用于使能沿检测
-  if(cmd.workFlag == 0)
+  if((cmd.workFlag & 0x01) == 0)
   {
     //清空数据
     memset(&gimbal->data, 0, sizeof(gimbal_data_s));
@@ -189,13 +192,15 @@ gimbal_status_e gimbal_work(void)
       if(fabsf(yaw_data.position) >= GIMBAL_DISABLE_RANGE * GIMBAL_DEG_TO_RAD)
       {
         //yaw：反馈切回编码器（rad），目标 0
-        DM_motor_setFeedbcak(gimbal->yaw_motor.ID, yaw_data.position, yaw_data.speed);
+        DM_motor_setFeedbcak(gimbal->yaw_motor.ID, yaw_data.position, -IMU_data.gyro_z * GIMBAL_RPM_TO_RAD);
         DM_Motor_setPidConfig(gimbal->yaw_motor.ID, 0, 0);
       }
       //big pitch：目标 0 rad
       else if(fabsf(bigPitch_data.position) >= GIMBAL_DISABLE_RANGE * GIMBAL_DEG_TO_RAD)
       {
-        DM_Motor_setPidConfig(gimbal->big_pitch_motor.ID, 0, 0);
+//          DM_Motor_setPidConfig(gimbal->big_pitch_motor.ID, 0, 0);
+        //位置速度模式(目标位置，最大速度)
+          DM_motor_setPVMconfig(gimbal->big_pitch_motor.ID, 0, 3);
       }
       else
       {
@@ -205,24 +210,35 @@ gimbal_status_e gimbal_work(void)
     return gimbal_error;
   }
   //使能云台
-  else if(cmd.workFlag == 1 && last_workStatus == 0)
+  else if((cmd.workFlag & 0x01) == 0x01 && last_workStatus == 0)
   {
     gimbal_enable();
-    DM_Motor_setPidConfig(gimbal->big_pitch_motor.ID, 86.0f * GIMBAL_DEG_TO_RAD, 0);
+  }
+  
+  //抬头低头
+  if((cmd.workFlag & 0x02) == 0x02)
+  {
+    gimbal->data.bigPitch_angle = GIMBAL_ENABLE_BIGPITCH_ANGLE;
+    
+  }
+  else
+  {
+    gimbal->data.bigPitch_angle = 5.0f * GIMBAL_DEG_TO_RAD;
   }
   
   //传参（cmd 为 deg，统一换算成 rad）
-  gimbal->data.bigPitch_angle = 86.0f * GIMBAL_DEG_TO_RAD;
   gimbal->data.smallPitch_angle = -cmd.pitch * GIMBAL_DEG_TO_RAD;
-  gimbal->data.yaw_angle = cmd.small_yaw * GIMBAL_DEG_TO_RAD;
+  gimbal->data.yaw_angle = -cmd.small_yaw * GIMBAL_DEG_TO_RAD;
   
   //设置反馈：位置用 IMU 姿态角（deg→rad），速度仍用编码器 rad/s
-  DM_motor_setFeedbcak(gimbal->yaw_motor.ID, IMU_data.filter_yaw * GIMBAL_DEG_TO_RAD, yaw_data.speed);
+ 
+  DM_motor_setFeedbcak(gimbal->yaw_motor.ID, -IMU_data.filter_yaw * GIMBAL_DEG_TO_RAD, -IMU_data.gyro_z * GIMBAL_RPM_TO_RAD);
   DM_motor_setFeedbcak(gimbal->small_pitch_motor.ID, IMU_data.filter_roll  * GIMBAL_DEG_TO_RAD, smallPitch_data.speed);
   
   //更新三轴目标（rad）
   DM_Motor_setPidConfig(gimbal->yaw_motor.ID, gimbal->data.yaw_angle, 0);
-  DM_Motor_setPidConfig(gimbal->big_pitch_motor.ID, gimbal->data.bigPitch_angle, 0);
+  DM_motor_setPVMconfig(gimbal->big_pitch_motor.ID, gimbal->data.bigPitch_angle, 3);
+//  DM_Motor_setPidConfig(gimbal->big_pitch_motor.ID, gimbal->data.bigPitch_angle, 0);
   DM_Motor_setPidConfig(gimbal->small_pitch_motor.ID, gimbal->data.smallPitch_angle, 0);
   
   last_workStatus = gimbal->workStatus;   //记录状态，供下一周期使能沿判断

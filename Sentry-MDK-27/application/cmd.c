@@ -14,6 +14,10 @@ typedef struct
   float fric_speed;
   float dial_speed;
   
+  //键鼠控制速度
+  float keyboard_moveSpeed;
+  float keyboard_rotateSpeed;
+  
   //角度基准与限幅
   float small_yaw_init;      //小 yaw电机电角度基准
   float pitch_init;          //pitch电机电角度基准
@@ -47,6 +51,8 @@ cmd_instance_s *cmd = NULL;
 static cmd_mode_e cmd_remote_to_mode(remote_data_s *remote)
 {
   cmd_mode_e cmd_mode = CMD_MODE_OFF;
+  
+  
   //左拨杆
   switch(remote->s1)
   {
@@ -57,10 +63,10 @@ static cmd_mode_e cmd_remote_to_mode(remote_data_s *remote)
     //下
     case 2:
       //视觉
-      cmd_mode = CMD_MODE_VISION;
+//      cmd_mode = CMD_MODE_VISION;
    
       //此键位应给键鼠,哨兵不使用键鼠，则给视觉
-//      cmd_mode = (cmd_mode&0xF000) | CMD_MODE_KEYBOARD;
+      cmd_mode = CMD_MODE_KEYBOARD;
       break;
     //中
     case 3:
@@ -69,31 +75,35 @@ static cmd_mode_e cmd_remote_to_mode(remote_data_s *remote)
       break;
   }
   
+  //开启底盘
+#ifdef CMD_CHASSIS_FOLLOWING
+  cmd_mode = (cmd_mode_e)((cmd_mode & 0xFFF0) | CMD_MODE_CHASSIS_FOLLOW);
+#else
+  cmd_mode = (cmd_mode_e)((cmd_mode & 0xFFF0) | CMD_MODE_CHASSIS_NO_FOLLOW);
+#endif
+  //开启云台
+  cmd_mode = (cmd_mode_e)((cmd_mode & 0xFF0F) | CMD_MODE_GIMBAL_ON);  
+  
   //右拨杆
   switch(remote->s2)
   {
     //上
     case 1:
       //小陀螺
-      cmd_mode = (cmd_mode_e)((cmd_mode & 0xFF0F) | CMD_MODE_TOP);
+      cmd_mode = (cmd_mode_e)((cmd_mode & 0xFF9F) | CMD_MODE_TOP | CMD_MODE_GIMBAL_UP);
       break;
     //下
     case 2:
-      //关闭
-      cmd_mode = CMD_MODE_OFF;
+      //云台低头
+      cmd_mode = (cmd_mode_e)(cmd_mode & 0xFFBF);
       break;
     //中
     case 3:
-      //底盘跟随
-#ifdef CMD_CHASSIS_FOLLOWING
-      cmd_mode = (cmd_mode_e)((cmd_mode & 0xFFF0) | CMD_MODE_CHASSIS_FOLLOW);
-#else
-      cmd_mode = (cmd_mode_e)((cmd_mode & 0xFFF0) | CMD_MODE_CHASSIS_NO_FOLLOW);
-#endif
-      cmd_mode = (cmd_mode_e)((cmd_mode & 0xFF0F) | CMD_MODE_GIMBAL_ON);
-    
+      //云台抬头
+      cmd_mode = (cmd_mode_e)((cmd_mode & 0xFFBF) | CMD_MODE_GIMBAL_UP);
       break;
   }
+
   
   //拨轮
   if((cmd_mode & 0x0F00) == CMD_MODE_SHOOT_ON)
@@ -108,6 +118,7 @@ static cmd_mode_e cmd_remote_to_mode(remote_data_s *remote)
     else if(remote->dial <= -cmd->fire_range)
       cmd_mode = (cmd_mode_e)((cmd_mode & 0xF0FF) | CMD_MODE_FIRE_SINGLE);
    }
+   
   
   return cmd_mode;
 }
@@ -151,13 +162,14 @@ static void cmd_chassisUpdata(cmd_chassisCMD_s *raw)
   else
     cmd->chassisCMD.chassis_rotate = raw->chassis_rotate;
   
-  //小陀螺旋转限幅
-  if(raw->top_speed >= cmd->chassis_top_speed)
-    cmd->chassisCMD.top_speed = cmd->chassis_top_speed;
-  else if(raw->top_speed <= -cmd->chassis_top_speed)
-    cmd->chassisCMD.top_speed = -cmd->chassis_top_speed;
-  else
-    cmd->chassisCMD.top_speed = raw->top_speed;
+  //小陀螺旋转
+  cmd->chassisCMD.top_speed = raw->top_speed;
+//  if(raw->top_speed >= cmd->chassis_top_speed)
+//    cmd->chassisCMD.top_speed = cmd->chassis_top_speed;
+//  else if(raw->top_speed <= -cmd->chassis_top_speed)
+//    cmd->chassisCMD.top_speed = -cmd->chassis_top_speed;
+//  else
+//    cmd->chassisCMD.top_speed = raw->top_speed;
   
 }
 
@@ -180,8 +192,14 @@ static void cmd_gimbalUpdata(cmd_gimbalCMD_s *raw)
   //pitch轴
   if(raw->pitch >= cmd->pitchAngle.max - cmd->pitch_init)
     cmd->gimbalCMD.pitch = cmd->pitchAngle.max - cmd->pitch_init;
-  else if(raw->pitch <= cmd->pitchAngle.min - cmd->pitch_init)
+  else if((raw->pitch <= 0) && (cmd->gimbalCMD.workFlag & 0x02) == 0)
+  {
+    cmd->gimbalCMD.pitch = 0;
+  }
+  else if((raw->pitch <= cmd->pitchAngle.min - cmd->pitch_init) && (cmd->gimbalCMD.workFlag & 0x02) == 0x02)
+  {
     cmd->gimbalCMD.pitch = cmd->pitchAngle.min - cmd->pitch_init;
+  }
   else
     cmd->gimbalCMD.pitch = raw->pitch;
 }
@@ -211,10 +229,9 @@ static void cmd_shootUpdata(cmd_shootCMD_s *raw)
 //返回底盘旋转速度
 static float cmd_chassisFollowMode(cmd_mode_e *cmd_mode)
 {
-  DJI_motor_motorID_s small_yaw = {DJI_G6020, 0x01, &hcan2};
-  DJI_motor_rxData_s yaw_motor;
-  DJI_motor_getData(small_yaw, &yaw_motor);
-  float error = cmd->small_yaw_init - yaw_motor.angle;
+  DM_motor_rxData_s yawMotor;
+  DM_motor_getData(0x01, &yawMotor);
+  float error = cmd->small_yaw_init - yawMotor.position * CMD_RAD_TO_DAG;
   
   if(fabsf(error) <= 3.0f)
     return 0.0f;
@@ -225,21 +242,21 @@ static float cmd_chassisFollowMode(cmd_mode_e *cmd_mode)
   while(error < -180.0f)
     error += 360.0f;
 
-  if((*cmd_mode & 0x00F0) == CMD_MODE_GIMBAL_ON)
+  if((*cmd_mode & CMD_MODE_TOP) == 0)
   {
-    if(pid_calculate(yaw_motor.angle + error, yaw_motor.angle,&cmd->pid_chassisFollow) != pid_ok)
+    if(pid_calculate(yawMotor.position * CMD_RAD_TO_DAG + error, yawMotor.position,&cmd->pid_chassisFollow) != pid_ok)
       return 0;
     else
-      return cmd->pid_chassisFollow.output;
+      return -cmd->pid_chassisFollow.output;
   }
-  else if((*cmd_mode & 0x00F0) == CMD_MODE_TOP)
-  {
-    if(pid_calculate(yaw_motor.angle + error, yaw_motor.angle,&cmd->pid_smallTopFollow) != pid_ok)
-      return 0;
-    else
-      return cmd->pid_smallTopFollow.output;
-  }
-  else if((*cmd_mode & 0x00F0) == CMD_MODE_OFF)
+//  else if((*cmd_mode & CMD_MODE_TOP) == CMD_MODE_TOP)
+//  {
+//    if(pid_calculate(yawMotor.position * CMD_RAD_TO_DAG + error, yawMotor.position,&cmd->pid_smallTopFollow) != pid_ok)
+//      return 0;
+//    else
+//      return cmd->pid_smallTopFollow.output;
+//  }
+  else if((*cmd_mode & CMD_MODE_GIMBAL_ON) == CMD_MODE_OFF)
   {
     return 0.0f;
   }
@@ -285,12 +302,13 @@ static void cmd_remoteControl(cmd_mode_e *cmd_mode, remote_data_s *remote)
   else
     remote_ch.ch3 = remote->ch3 + cmd->remote_dead;
   
-  
-  
   //传输命令
+  DM_motor_rxData_s yawMotor;
+  DM_motor_getData(0x01, &yawMotor);
+  
   chassisCMD.workFlag       = 1;
-  chassisCMD.angle          = 0;
-  chassisCMD.forward        = -cmd->forward_speed * remote_ch.ch3 / (660.0f - cmd->remote_dead);
+  chassisCMD.angle          = yawMotor.position;
+  chassisCMD.forward        = cmd->forward_speed * remote_ch.ch3 / (660.0f - cmd->remote_dead);
   chassisCMD.turn           = -cmd->turn_speed * remote_ch.ch2 / (660.0f - cmd->remote_dead);
   chassisCMD.top_speed      = 0;
   chassisCMD.chassis_rotate = 0;
@@ -304,20 +322,20 @@ static void cmd_remoteControl(cmd_mode_e *cmd_mode, remote_data_s *remote)
   shootCMD.fric_speed = 0;
   
   //云台命令处理
-  if((*cmd_mode & 0x00F0) == CMD_MODE_TOP)
+  //使能失能
+  if((*cmd_mode & CMD_MODE_GIMBAL_ON) == CMD_MODE_GIMBAL_ON)
+    gimbalCMD.workFlag |= 0x01;
+  else
+    gimbalCMD.workFlag = 0;
+  //小陀螺
+  if((*cmd_mode & CMD_MODE_TOP) == CMD_MODE_TOP)
   {
     chassisCMD.workFlag = 2;
     chassisCMD.top_speed = cmd->top_rotate_speed;
   }
-  else if((*cmd_mode & 0x00F0) == CMD_MODE_GIMBAL_ON)
-  {
-    //todo
-    gimbalCMD.workFlag = 1;
-  }
-  else
-  {
-    gimbalCMD.workFlag = 0;
-  }
+  //抬头
+  if((*cmd_mode & CMD_MODE_GIMBAL_UP) == CMD_MODE_GIMBAL_UP)
+    gimbalCMD.workFlag |= 0x02;
   
   //底盘命令处理
   if((*cmd_mode & 0x000F) == CMD_MODE_CHASSIS_FOLLOW)
@@ -326,8 +344,10 @@ static void cmd_remoteControl(cmd_mode_e *cmd_mode, remote_data_s *remote)
   }
   else if((*cmd_mode & 0x000F) == CMD_MODE_CHASSIS_NO_FOLLOW)
   {
-    chassisCMD.chassis_rotate = cmd->chassis_rotate_speed * remote_ch.ch0 / (660.0f - cmd->remote_dead);;
+    chassisCMD.turn = 0;
+    chassisCMD.chassis_rotate = cmd->chassis_rotate_speed * remote_ch.ch2 / (660.0f - cmd->remote_dead); 
   }
+  
   else if((*cmd_mode & 0x000F) == CMD_MODE_OFF)
   {
     chassisCMD.workFlag = 0;
@@ -379,14 +399,14 @@ static void cmd_visionControl(cmd_mode_e *cmd_mode)
   
   if(vision_rxData.state == 1)
   {
-    chassisCMD.workFlag       = 1;
+    chassisCMD.workFlag       = 0;
     chassisCMD.angle          = 0;
     chassisCMD.chassis_rotate = 0;
     chassisCMD.forward        = vision_rxData.forward;
     chassisCMD.top_speed      = 0;
     chassisCMD.turn           = vision_rxData.turn;
     
-    gimbalCMD.workFlag = 1;
+    gimbalCMD.workFlag = 0;
     gimbalCMD.small_yaw = vision_rxData.yaw;
     gimbalCMD.pitch     = vision_rxData.pitch;
     
@@ -398,6 +418,7 @@ static void cmd_visionControl(cmd_mode_e *cmd_mode)
     if((vision_rxData.cmd_id & 0x00F0) == vision_gimbal_enable)
     {
       cmd_mode_in = CMD_MODE_GIMBAL_ON;
+      gimbalCMD.workFlag = 1;
     }
     else if((vision_rxData.cmd_id & 0x00F0) == vision_gimbal_small_top)
     { 
@@ -410,15 +431,23 @@ static void cmd_visionControl(cmd_mode_e *cmd_mode)
       cmd_mode_in = CMD_MODE_OFF;
     }
     
+    //云台抬头低头指令
+    if((vision_rxData.cmd_id & 0xF000) == vision_gimbal_up)
+    {
+      gimbalCMD.workFlag |= 0x02;
+    }
+    
     //底盘指令(bit0-3)
     if((vision_rxData.cmd_id & 0x000F) == vision_chassis_following)
     {
       //底盘跟随
+      chassisCMD.workFlag = 1;
       chassisCMD.chassis_rotate = cmd_chassisFollowMode(&cmd_mode_in);
     }
     else if((vision_rxData.cmd_id & 0x000F) == vision_chassis_no_following)
     {
       //底盘不跟随
+      chassisCMD.workFlag = 1;
       chassisCMD.chassis_rotate = vision_rxData.rotate;
     }
     else
@@ -439,6 +468,12 @@ static void cmd_visionControl(cmd_mode_e *cmd_mode)
     {
       //只开摩擦轮
       shootCMD.workFlag = 2;
+      shootCMD.fric_speed = cmd->fric_speed;
+    }
+    else if((vision_rxData.cmd_id & vision_shoot_fire_single) == vision_shoot_fire_single && (*cmd_mode & 0x0F00) == CMD_MODE_FIRE_SINGLE)
+    {
+      //单发模式
+      shootCMD.workFlag = 3;
       shootCMD.fric_speed = cmd->fric_speed;
     }
     else if((vision_rxData.cmd_id & 0x0F00) == vision_cmd_off)
@@ -463,7 +498,59 @@ static void cmd_visionControl(cmd_mode_e *cmd_mode)
 /**********键鼠控制**********/
 static void cmd_keyboardControl(cmd_mode_e *cmd_mode, remote_data_s *remote)
 {
-  //todo
+  cmd_chassisCMD_s chassisCMD;
+  cmd_gimbalCMD_s gimbalCMD;
+  cmd_shootCMD_s shootCMD;
+  cmd_mode_e cmd_mode_in = CMD_MODE_GIMBAL_ON;
+  
+  //传输命令
+  DM_motor_rxData_s yawMotor;
+  DM_motor_getData(0x01, &yawMotor);
+  
+  chassisCMD.workFlag       = 1;
+  chassisCMD.angle          = yawMotor.position;
+ 
+  chassisCMD.forward        = (remote->client.key_w - remote->client.key_s) * cmd->keyboard_moveSpeed;
+  chassisCMD.turn           = (remote->client.key_a - remote->client.key_d) * cmd->keyboard_moveSpeed;
+  chassisCMD.top_speed      = 0;
+  chassisCMD.chassis_rotate = cmd_chassisFollowMode(&cmd_mode_in);
+  
+  gimbalCMD.workFlag = 1;
+  gimbalCMD.small_yaw = cmd->gimbalCMD.small_yaw - (remote->client.mouse_x) * cmd->keyboard_rotateSpeed; 
+  gimbalCMD.pitch = cmd->gimbalCMD.pitch + (remote->client.mouse_y) * cmd->keyboard_rotateSpeed;
+  
+  //抬头低头
+  static uint8_t t_q = 0;//消抖计时
+  static uint8_t last_gimbal_up = 0;//保存状态
+  if(remote->client.key_q == 1)
+  {
+    if(t_q == 5)
+      last_gimbal_up ^= 1;
+    
+    t_q ++;
+  }
+  else if(remote->client.key_q == 0)
+  {
+    t_q = 0;
+  }
+  if(last_gimbal_up == 1)
+    gimbalCMD.workFlag |= 0x02;
+  
+  //小陀螺
+  if(remote->client.key_shift == 1)
+  {
+    chassisCMD.workFlag = 2;
+    chassisCMD.top_speed = cmd->top_rotate_speed;
+  }
+   
+  shootCMD.workFlag = 0;
+  shootCMD.dial_speed = 0;
+  shootCMD.fric_speed = 0;
+  
+  //更新命令
+  cmd_chassisUpdata(&chassisCMD);
+  cmd_gimbalUpdata(&gimbalCMD);
+  cmd_shootUpdata(&shootCMD);
 }
 
 /***********************************外部调用************************************/
@@ -476,11 +563,14 @@ void cmd_init(void)
   cmd->turn_speed           = 1;
   cmd->chassis_rotate_speed = 5;
   cmd->gimbal_rotate_speed  = 1;
-  cmd->top_rotate_speed     = 0.5;
+  cmd->top_rotate_speed     = 5.0f;
   cmd->pitch_speed          = 1;
-  cmd->chassis_top_speed    = 5;
+  cmd->chassis_top_speed    = 5.0f;
   cmd->fric_speed           = 80;
   cmd->dial_speed           = 30;
+  
+  cmd->keyboard_moveSpeed   = 0.3;
+  cmd->keyboard_rotateSpeed = 0.005;//建议不超过0.05
   
   cmd->small_yaw_init       = 0;
   cmd->pitch_init           = 0;
@@ -497,28 +587,28 @@ void cmd_init(void)
   
   pid_instance_s chassis_follow_pid_default =
   {
-    .kp = 0.1f,//比例:1°偏差约0.03rad/s
+    .kp = 8.0f,//比例:1°偏差约0.03rad/s
     .ki = 0.00000f,//积分:2ms周期下不宜过大
     .kd = 0.0f,//微分:编码器角度噪声较大,暂不使用
     .max_i = 1.0f,//积分限幅,单位rad/s
-    .maxout = 10.0f,//输出限幅,底盘最大自转5rad/s
+    .maxout = 5.0f,//输出限幅,底盘最大自转5rad/s
     .dead = 0.0,//死区,单位deg
     .pid_mode = pid_mode_normal,//普通位置式PID
   };  
   
-  pid_instance_s small_top_follow_pid_default =
-  {
-    .kp = 0.1f,//比例:1°偏差约0.002rad/s(0.11°/s)
-    .ki = 0.000002f,//积分:2ms周期下不宜过大
-    .kd = 0,//微分暂不使用
-    .max_i = 0.0087266f,//积分限幅0.5°/s
-    .maxout = 1.0f,//输出限幅1°/s
-    .dead = 0,//死区,单位deg
-    .pid_mode = pid_mode_normal,//普通位置式PID
-  };
+//  pid_instance_s small_top_follow_pid_default =
+//  {
+//    .kp = 0.1f,//比例:1°偏差约0.002rad/s(0.11°/s)
+//    .ki = 0.000002f,//积分:2ms周期下不宜过大
+//    .kd = 0,//微分暂不使用
+//    .max_i = 0.0087266f,//积分限幅0.5°/s
+//    .maxout = 1.0f,//输出限幅1°/s
+//    .dead = 0,//死区,单位deg
+//    .pid_mode = pid_mode_normal,//普通位置式PID
+//  };
   
   cmd->pid_chassisFollow = chassis_follow_pid_default;
-  cmd->pid_smallTopFollow = small_top_follow_pid_default;
+//  cmd->pid_smallTopFollow = small_top_follow_pid_default;
   
   cmd_all_disable();
 }
@@ -560,16 +650,14 @@ void cmd_work(void)
     cmd_all_disable();
     return;
   }
+
   
-  //校准完成：读yaw电机编码器，把“编码器角-机械中位角”作为修正量交给IMU； 
+  //校准完成：蜂鸣器提醒 
   static uint8_t calib_applied = 0;  
   if(calib_applied == 0)  
-  {  
-    DJI_motor_rxData_s yaw_data;  
-    DJI_motor_motorID_s smallYaw = {DJI_G6020, 0x01, &hcan2};
-    //读不到编码器时修正量为0（云台停在校准位置），检查电机ID与接线  
-    if(DJI_motor_getData(smallYaw, &yaw_data) == DJI_motor_ok)  
-      IMU_setYawOffset(yaw_data.angle - cmd->small_yaw_init);  
+  {        
+    buzzer_task_s buzzer = {1, 2, 2};
+    buzzer_setWork(buzzer);
     calib_applied = 1;  
   }  
   
@@ -591,7 +679,15 @@ void cmd_work(void)
   if(remote_getData(&remote) != remote_ok)
   {
     cmd_all_disable();
+    cmd->last_workStatus = cmd->workStatus;
     return;
+  }
+  
+  //重新上电校准IMU
+  IMU_data_s IMU = IMU_getData();
+  if(remote_getData(&remote) == remote_ok && cmd->last_workStatus == 0)
+  {
+    IMU_setYawOffset(cmd->small_yaw_init - IMU.filter_yaw); 
   }
   
   //得到对应功能

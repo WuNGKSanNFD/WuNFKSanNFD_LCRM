@@ -41,6 +41,9 @@ sentry-mdk\gimbal.o: ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h
 sentry-mdk\gimbal.o: D:\Keil\ARM\ARMCC\Bin\..\include\string.h
 sentry-mdk\gimbal.o: D:\Keil\ARM\ARMCC\Bin\..\include\stdlib.h
 sentry-mdk\gimbal.o: D:\Keil\ARM\ARMCC\Bin\..\include\math.h
+sentry-mdk\gimbal.o: ../modules/buzzer.h
+sentry-mdk\gimbal.o: ../bsp/bsp_pwm.h
+sentry-mdk\gimbal.o: ../Core/Inc/tim.h
 sentry-mdk\gimbal.o: ../modules/DJI_motor.h
 sentry-mdk\gimbal.o: ../modules/pid.h
 sentry-mdk\gimbal.o: ../bsp/bsp_can.h
@@ -51,8 +54,6 @@ sentry-mdk\gimbal.o: ../modules/BMI088.h
 sentry-mdk\gimbal.o: ../bsp/bsp_spi.h
 sentry-mdk\gimbal.o: ../Core/Inc/spi.h
 sentry-mdk\gimbal.o: ../modules/deamon.h
-sentry-mdk\gimbal.o: ../bsp/bsp_pwm.h
-sentry-mdk\gimbal.o: ../Core/Inc/tim.h
 sentry-mdk\gimbal.o: ../modules/mahony.h
 sentry-mdk\gimbal.o: ../modules/kalman_filter.h
 sentry-mdk\gimbal.o: ../modules/matrix.h

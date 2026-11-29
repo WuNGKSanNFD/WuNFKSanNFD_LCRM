@@ -1,4 +1,4 @@
-﻿/******************************************************************************
+/******************************************************************************
  * @file        vision.h
  * @brief       上位机（视觉）通信：USB CDC 收发协议帧、断线守护。
  * @note        SOF 固定 0x11；帧格式见 protocol.h；接收回调在 USB 中断上下文。
@@ -29,6 +29,9 @@ typedef enum
 
   vision_shoot_friction_on    = 0x0100,  ///< 摩擦轮开（bit8-15）
   vision_shoot_fire           = 0x0200,  ///< 开火
+  vision_shoot_fire_single    = 0x0300,  ///< 开火单发
+  
+  vision_gimbal_up            = 0x1000,  ///< 云台抬头
 }vision_cmd_e;
 
 /** @brief 本板 -> 上位机：固定的 3 个 float */

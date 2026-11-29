@@ -47,10 +47,10 @@ static chassis_status_e chassis_soulution(void)
     float vector_r = yaw_rotate * (chassis->chassis_radius / 1000.0f) * 60.0f / (chassis->tyre_radius / 1000.0f) / (2 * 3.1415926);
     
     //各电机输入值
-    chassis->motor_vector[CHASSIS_UL] =    vector_f + vector_t + vector_r;
-    chassis->motor_vector[CHASSIS_DL] =    vector_f - vector_t + vector_r;
-    chassis->motor_vector[CHASSIS_DR] =  - vector_f - vector_t + vector_r;
-    chassis->motor_vector[CHASSIS_UR] =  - vector_f + vector_t + vector_r;
+    chassis->motor_vector[CHASSIS_UL] = - vector_f + vector_t + vector_r;
+    chassis->motor_vector[CHASSIS_DL] = - vector_f - vector_t + vector_r;
+    chassis->motor_vector[CHASSIS_DR] =   vector_f - vector_t + vector_r;
+    chassis->motor_vector[CHASSIS_UR] =   vector_f + vector_t + vector_r;
     
     return chassis_ok;
   }
@@ -73,8 +73,7 @@ void chassis_init(void)
   /****************************底盘参数****************************/
   chassis->type           = chassis_type_omni;   //全向轮
   chassis->chassis_radius = 560 / 2;             //底盘半径 280mm
-  chassis->tyre_radius    = 78.9f;               //轮毂半径 78.9mm
-  chassis->gyroRotate     = 5.0f;                //小陀螺目标转速 rad/s
+  chassis->tyre_radius    = 72.0f;               //轮毂半径 78.9mm
   
   //四个底盘 M3508（CAN1）；下标顺序见 CHASSIS_UL/DL/DR/UR
   chassis->motor_ID[0] = (DJI_motor_motorID_s){DJI_M3508, 0x01, &hcan1};//左上
@@ -90,7 +89,7 @@ void chassis_init(void)
     
     //速度环
     .pid_speed = {
-      .kp     = 400.0f,
+      .kp     = 350.0f,
       .ki     = 5.0f,
       .kd     = 0,
       .max_i  = 1000.0f,   //积分限幅
@@ -215,8 +214,8 @@ chassis_status_e chassis_work(void)
   chassis->forward = cmd.forward;
   chassis->turn = cmd.turn;
 //  chassis->rotate = yaw_data.speed + cmd.chassis_rotate;
-  chassis->rotate = cmd.chassis_rotate;
-  chassis->angle = cmd.angle;
+  
+  chassis->angle = -cmd.angle;
   
   //失能
   if(cmd.workFlag == 0)
@@ -229,6 +228,7 @@ chassis_status_e chassis_work(void)
   if(cmd.workFlag == 1)
   {
     chassis_enable();
+    chassis->rotate = -cmd.chassis_rotate;
 //    DM_Motor_setPidMode(chassis->yaw_motor.ID, DM_motor_pidPosition);
 //    DM_Motor_setPidConfig(chassis->yaw_motor.ID, chassis->angle, 0);
   }
@@ -236,9 +236,10 @@ chassis_status_e chassis_work(void)
   else if(cmd.workFlag == 2)
   {
     chassis_enable();
+    chassis->rotate = cmd.top_speed;
 //    DM_Motor_setPidMode(chassis->yaw_motor.ID, DM_motor_pidSpeed);
 //    DM_Motor_setPidConfig(chassis->yaw_motor.ID, 0, cmd.top_speed - cmd.chassis_rotate);
-//    chassis->angle -= yaw_data.position;
+//    chassis->angle = -yaw_data.position;
   }
   
   //底盘解算

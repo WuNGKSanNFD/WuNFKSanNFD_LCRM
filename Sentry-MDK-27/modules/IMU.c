@@ -1,4 +1,4 @@
-﻿#include "IMU.h"
+#include "IMU.h"
 
 /**************************私有函数及变量***************************/
 typedef struct
@@ -394,10 +394,8 @@ IMU_status_e IMU_work(void)
   //yaw零点：上电校准完成时把当前yaw输出记为0，之后yaw从0开始（云台以该位置为初始角基准）
   if(IMU_instance->calib_zero_pending == 1)
   {
-    IMU_instance->yaw_zero = IMU_instance->data.filter_yaw;
     IMU_instance->calib_zero_pending = 0;//yaw已归零后才允许 cmd 检测到校准完成
   }
-  IMU_instance->data.filter_yaw -= IMU_instance->yaw_zero;
   
   //yaw修正量：由外部写入（本工程 cmd 读编码器后换算），叠加后外部读到的 filter_yaw 即为修正后的角度
   IMU_instance->data.filter_yaw += IMU_instance->yaw_offset;
@@ -415,7 +413,7 @@ IMU_data_s IMU_getData(void)
 //yaw修正量接口：外部（本工程cmd）把编码器角-机械中位角换算后写入，IMU_work()下一周期生效
 void IMU_setYawOffset(float offset)
 {
-  IMU_instance->yaw_offset = offset;
+  IMU_instance->yaw_offset += offset;
 }
 
 //上电校准是否完成（yaw 零点记录完成才算完成，避免云台用未归零的 yaw 使能）

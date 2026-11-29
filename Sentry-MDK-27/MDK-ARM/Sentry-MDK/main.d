@@ -85,6 +85,7 @@ sentry-mdk\main.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlr
 sentry-mdk\main.o: ../modules/vision.h
 sentry-mdk\main.o: ../modules/protocol.h
 sentry-mdk\main.o: ../modules/crc.h
+sentry-mdk\main.o: ../modules/buzzer.h
 sentry-mdk\main.o: ../application/chassis.h
 sentry-mdk\main.o: ../modules/DM_motor.h
 sentry-mdk\main.o: ../application/cmd.h

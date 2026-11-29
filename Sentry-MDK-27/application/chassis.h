@@ -26,6 +26,7 @@ typedef enum
   chassis_type_mecanum,//麦轮
 }chassis_type_e;
 
+/** @brief 底盘解算结果（四轮目标转速，rpm） */
 typedef struct
 {
   float chassis_speed[4];
@@ -69,8 +70,10 @@ chassis_status_e chassis_disable(void);
 chassis_status_e chassis_work(void);
 
 
+/** @brief 读底盘使能状态：1=使能，0=失能 */
 uint8_t chassis_getStatus(void);
 
+/** @brief 读底盘解算结果（按值返回副本） */
 chassis_data_s chassis_getData(void);
 
 #endif

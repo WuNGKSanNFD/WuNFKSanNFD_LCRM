@@ -1340,6 +1340,16 @@
               <FileType>1</FileType>
               <FilePath>..\modules\feedback.c</FilePath>
             </File>
+            <File>
+              <FileName>buzzer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\modules\buzzer.c</FilePath>
+            </File>
+            <File>
+              <FileName>buzzer.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\modules\buzzer.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

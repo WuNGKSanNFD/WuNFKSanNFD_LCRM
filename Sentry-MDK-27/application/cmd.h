@@ -12,6 +12,8 @@
 #include "stdlib.h"
 #include "math.h"
 
+#include "buzzer.h"
+
 #include "DJI_motor.h"
 #include "DM_motor.h"
 #include "pid.h"
@@ -26,9 +28,9 @@
 
 
 /*********************************宏**************************************/
-//#define CMD_CHASSIS_FOLLOWING
+#define CMD_CHASSIS_FOLLOWING
 
-
+#define CMD_RAD_TO_DAG  (180.0f / 3.1415926f)
 /***************************结构体********************************/
 
 /** @brief 区间参数 */
@@ -52,7 +54,7 @@ typedef struct
 /** @brief 云台控制量（遥控为增量控制，松手保持角度） */
 typedef struct
 {
-  uint8_t workFlag;          ///< 0=失能，其余=使能
+  uint8_t workFlag;          ///< 0x00=失能，0x01=使能，0x02抬头
   float small_yaw;           ///< 小yaw目标角，deg（相对small_yaw_init）
   float pitch;               ///< pitch目标角，deg（限幅，yaw当前无限幅）
 }cmd_gimbalCMD_s;
@@ -81,8 +83,8 @@ typedef enum
   CMD_MODE_CHASSIS_NO_FOLLOW = 0x0002, ///< 底盘不跟随
 
   CMD_MODE_GIMBAL_ON = 0x0010,  ///< 使能云台
-
   CMD_MODE_TOP = 0x0020,        ///< 小陀螺
+  CMD_MODE_GIMBAL_UP = 0x0040,  ///云台抬头
 
   CMD_MODE_SHOOT_ON = 0x0100,       ///< 启用发射机构
   CMD_MODE_FRICTION_ON = 0x0200,    ///< 打开摩擦轮

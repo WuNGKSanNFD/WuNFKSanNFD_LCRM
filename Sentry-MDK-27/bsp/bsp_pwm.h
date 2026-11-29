@@ -1,4 +1,4 @@
-﻿#ifndef __BSP_PWM_H
+#ifndef __BSP_PWM_H
 #define __BSP_PWM_H
 
 #include "tim.h"
@@ -43,5 +43,12 @@ void pwm_init(pwm_config_s *instance);
  * @param percent 占空比（0~1，1 表示 100%）
  */
 void pwm_dutyCycle(uint8_t id,float percent);
+
+/**
+ * @brief pwm修改重装值
+ * @param id  pwm实例id号
+ * @param arr 新的 ARR（PWM 周期），单位：定时器计数
+ */
+void pwm_setARR(uint8_t id,uint16_t arr);
 
 #endif

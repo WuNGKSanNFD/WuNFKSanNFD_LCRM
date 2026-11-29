@@ -132,15 +132,22 @@ typedef enum
   DM_J4340,
 }DM_motor_type_e;
 
-/** @brief MIT 参数（力矩与位置/速度/kp/kd 不可混用） */
+/** @brief MIT 参数 */
 typedef struct
 {
   float kp;       //位置刚度 [0,500]
   float kd;       //速度阻尼 [0,5]
-  float position; //目标位置 rad
+  float position; //目标位置 rad 
   float speed;    //目标速度 rad/s
   float torque;   //前馈力矩 N·m
 }DM_motor_MITconfig_s;
+
+/** @brief MIT 参数 */
+typedef struct
+{
+  float position; //目标位置 rad 
+  float speed;    //目标速度 rad/s
+}DM_motor_PVMconfig_s;
 
 /** @brief PVT 参数 */
 typedef struct
@@ -153,8 +160,10 @@ typedef struct
 /** @brief 控制模式（寄存器 0x0A） */
 typedef enum
 {
-  DM_MIT = 0x01,
-  DM_PVT = 0x04
+  DM_MIT = 0x01, //MIT模式
+  DM_PVM = 0x02, //位置速度模式
+  DM_PVT = 0x04, //力位混控
+  DM_PID = 0x05, //PID模式
 }DM_motor_controlMode_e;
 
 /** @brief 闭环模式 */
@@ -189,6 +198,8 @@ typedef struct
   float VMAX;            //速度映射范围 rad/s
   float TMAX;            //力矩映射范围 N·m
   
+  float feedback_alpha;//反馈滤波
+  
   pid_instance_s pid_speed;
   pid_instance_s pid_position;
   
@@ -204,43 +215,94 @@ typedef enum
 
 /***************************************外部调用***************************************/
 
-/** @brief 注册电机并启动 CAN 接收（最多 4 台） */
+/**
+ * @brief 注册电机并启动 CAN 接收（最多 4 台）
+ * @param config 电机配置指针，内部按值拷贝，不能为 NULL
+ */
 DM_motor_status_e DM_motor_init(DM_motor_config_s *config);
 
-/** @brief 使能电机 */
+/**
+ * @brief 使能电机
+ * @param id 电机接收 ID（config.ID）
+ */
 DM_motor_status_e DM_motor_enable(uint16_t id);
 
-/** @brief 失能电机 */
+/**
+ * @brief 失能电机
+ * @param id 电机接收 ID（config.ID）
+ */
 DM_motor_status_e DM_motor_disable(uint16_t id);
 
-/** @brief 读取寄存器（结果稍后从 reg_data 查看） */
+/**
+ * @brief 读取寄存器（结果稍后从 reg_data 查看）
+ * @param id        电机接收 ID
+ * @param motor_reg 寄存器地址
+ */
 DM_motor_status_e DM_motor_ReadParameters(uint8_t id,DM_motor_registerAddress_e motor_reg);
 
-/** @brief 写寄存器（RAM 生效，掉电丢失） */
+/**
+ * @brief 写寄存器（RAM 生效，掉电丢失）
+ * @param id        电机接收 ID
+ * @param motor_reg 寄存器地址
+ * @param regData   写入的 32 位原始值（浮点寄存器按 IEEE754 位型传入）
+ */
 DM_motor_status_e DM_Motor_writeParameters(uint8_t id,DM_motor_registerAddress_e motor_reg,uint32_t regData);
 
-/** @brief 保存零点（会改变位置参考系） */
+/**
+ * @brief 保存零点（会改变位置参考系）
+ * @param id 电机接收 ID
+ */
 DM_motor_status_e DM_Motor_saveZeroPosition(uint8_t id);
 
-/** @brief 保存参数到 Flash */
+/**
+ * @brief 保存参数到 Flash
+ * @param id 电机接收 ID
+ */
 DM_motor_status_e DM_Motor_saveParameters(uint8_t id);
 
-/** @brief 切换控制模式 */
+/**
+ * @brief 切换控制模式
+ * @param id         电机接收 ID
+ * @param motor_mode 目标模式：DM_MIT / DM_PVT
+ */
 DM_motor_status_e DM_Motor_mode(uint8_t id,DM_motor_controlMode_e motor_mode);
 
-/** @brief 设置 MIT 参数 */
+/**
+ * @brief 设置 MIT 参数
+ * @param id       电机接收 ID
+ * @param position 目标位置 rad
+ * @param speed    目标速度 rad/s
+ * @param torque   前馈力矩 N·m
+ * @param kp       位置增益（上限 500）
+ * @param kd       速度增益（上限 5）
+ */
 DM_motor_status_e DM_motor_setMITconfig(uint8_t id,float position, float speed, float torque, float kp, float kd);
 
 /** @brief 发送 MIT 控制帧 */
 DM_motor_status_e DM_Motor_MITcontrol(void);
 
-/** @brief 设置 PVT 参数 */
+DM_motor_status_e DM_motor_setPVMconfig(uint8_t id,float position, float speed);
+
+DM_motor_status_e DM_Motor_PVMcontrol(void);
+
+/**
+ * @brief 设置 PVT 参数
+ * @param id         电机接收 ID
+ * @param position   目标位置 rad
+ * @param max_speed  限定速度 rad/s
+ * @param max_torque 力矩比例，范围 (0,1]
+ */
 DM_motor_status_e DM_motor_setPVTconfig(uint8_t id,float position, float max_speed, float max_torque);
 
 /** @brief 发送 PVT 控制帧 */
 DM_motor_status_e DM_Motor_PVTcontrol(void);
 
-/** @brief 设置 PID 目标值 */
+/**
+ * @brief 设置 PID 目标值
+ * @param motor_ID       电机接收 ID
+ * @param targetPosition 位置环目标 rad
+ * @param targetSpeed    速度环目标 rad/s
+ */
 DM_motor_status_e DM_Motor_setPidConfig(uint8_t motor_ID,float targetPosition,float targetSpeed);
 
 /**
