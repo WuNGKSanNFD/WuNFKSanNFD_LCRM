@@ -40,6 +40,7 @@ void shoot_init(void)
       .maxout = 8000.0f,   //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
+      .feedforward_f = NULL,
     },
   };
   
@@ -62,6 +63,7 @@ void shoot_init(void)
       .maxout = 30000.0f,   //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
+      .feedforward_f = NULL,
     },
   };
   DJI_motor_init(&shoot->dial_motor);

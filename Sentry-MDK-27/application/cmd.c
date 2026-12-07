@@ -63,10 +63,10 @@ static cmd_mode_e cmd_remote_to_mode(remote_data_s *remote)
     //下
     case 2:
       //视觉
-//      cmd_mode = CMD_MODE_VISION;
+      cmd_mode = CMD_MODE_VISION;
    
       //此键位应给键鼠,哨兵不使用键鼠，则给视觉
-      cmd_mode = CMD_MODE_KEYBOARD;
+//      cmd_mode = CMD_MODE_KEYBOARD;
       break;
     //中
     case 3:
@@ -108,6 +108,7 @@ static cmd_mode_e cmd_remote_to_mode(remote_data_s *remote)
   //拨轮
   if((cmd_mode & 0x0F00) == CMD_MODE_SHOOT_ON)
   {
+    cmd_mode = (cmd_mode_e)((cmd_mode & 0xF0FF) | CMD_MODE_FRICTION_ON);
   //摩擦轮
     if(abs(remote->dial) >= cmd->friction_range && abs(remote->dial) < cmd->fire_range)
       cmd_mode = (cmd_mode_e)((cmd_mode & 0xF0FF) | CMD_MODE_FRICTION_ON);
@@ -344,8 +345,8 @@ static void cmd_remoteControl(cmd_mode_e *cmd_mode, remote_data_s *remote)
   }
   else if((*cmd_mode & 0x000F) == CMD_MODE_CHASSIS_NO_FOLLOW)
   {
-    chassisCMD.turn = 0;
-    chassisCMD.chassis_rotate = cmd->chassis_rotate_speed * remote_ch.ch2 / (660.0f - cmd->remote_dead); 
+//    chassisCMD.turn = 0;
+//    chassisCMD.chassis_rotate = cmd->chassis_rotate_speed * remote_ch.ch2 / (660.0f - cmd->remote_dead); 
   }
   
   else if((*cmd_mode & 0x000F) == CMD_MODE_OFF)
@@ -399,9 +400,12 @@ static void cmd_visionControl(cmd_mode_e *cmd_mode)
   
   if(vision_rxData.state == 1)
   {
+    DM_motor_rxData_s yawMotor;
+    DM_motor_getData(0x01, &yawMotor);
+    
     chassisCMD.workFlag       = 0;
-    chassisCMD.angle          = 0;
-    chassisCMD.chassis_rotate = 0;
+    chassisCMD.angle          = yawMotor.position;
+    chassisCMD.chassis_rotate = vision_rxData.rotate;
     chassisCMD.forward        = vision_rxData.forward;
     chassisCMD.top_speed      = 0;
     chassisCMD.turn           = vision_rxData.turn;
@@ -542,10 +546,39 @@ static void cmd_keyboardControl(cmd_mode_e *cmd_mode, remote_data_s *remote)
     chassisCMD.workFlag = 2;
     chassisCMD.top_speed = cmd->top_rotate_speed;
   }
-   
+  
   shootCMD.workFlag = 0;
   shootCMD.dial_speed = 0;
   shootCMD.fric_speed = 0;
+  
+  //开启发射机构
+  static uint8_t t_e = 0;//消抖计时
+  static uint8_t last_shoot = 0;//保存状态
+  if(remote->client.key_e == 1)
+  {
+    if(t_e == 5)
+      last_shoot ^= 1;
+    t_e ++;
+  }
+  else if(remote->client.key_e == 0)
+  {
+    t_e = 0;
+  }
+  if(last_shoot == 1)
+  {
+    if(remote->client.mouse_press_l == 1)
+    {
+      shootCMD.workFlag = 3;
+      shootCMD.dial_speed = cmd->dial_speed;
+      shootCMD.fric_speed = cmd->fric_speed;
+    }
+    else
+    {
+      shootCMD.workFlag = 2;
+      shootCMD.fric_speed = cmd->fric_speed;
+    } 
+  }
+  
   
   //更新命令
   cmd_chassisUpdata(&chassisCMD);
@@ -566,7 +599,7 @@ void cmd_init(void)
   cmd->top_rotate_speed     = 5.0f;
   cmd->pitch_speed          = 1;
   cmd->chassis_top_speed    = 5.0f;
-  cmd->fric_speed           = 80;
+  cmd->fric_speed           = 400;
   cmd->dial_speed           = 30;
   
   cmd->keyboard_moveSpeed   = 0.3;
@@ -644,6 +677,20 @@ void cmd_all_disable(void)
 cmd_mode_e cmd_mode;
 void cmd_work(void)
 {
+  
+  //向上位机发送数据
+  uint16_t chassisStatus = chassis_getStatus();
+  uint16_t gimbalStatus = gimbal_getStatus();
+  uint16_t shootStatus = shoot_getStatus();
+  IMU_data_s IMU_data = IMU_getData();
+  vision_tx_s vision_tx = {
+    .cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8),
+    .yaw = IMU_data.filter_yaw,
+    .pitch = IMU_data.filter_roll,
+    .free_data = 0,
+  };
+  vision_sendData(vision_tx);
+  
   //IMU上电校准
   if(IMU_isCalibrated() == 0)
   {
@@ -661,18 +708,7 @@ void cmd_work(void)
     calib_applied = 1;  
   }  
   
-  //向上位机发送数据
-  uint16_t chassisStatus = chassis_getStatus();
-  uint16_t gimbalStatus = gimbal_getStatus();
-  uint16_t shootStatus = shoot_getStatus();
-  IMU_data_s IMU_data = IMU_getData();
-  vision_tx_s vision_tx = {
-    .cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8),
-    .yaw = IMU_data.filter_yaw,
-    .pitch = IMU_data.filter_pitch,
-    .free_data = 0,
-  };
-  vision_sendData(vision_tx);
+  
   
   //获取遥控器数据(须先取数据,再做按键/拨杆到模式的映射)
   remote_data_s remote;

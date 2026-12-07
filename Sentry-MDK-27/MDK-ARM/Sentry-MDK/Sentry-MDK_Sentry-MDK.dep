@@ -1,6 +1,6 @@
 Dependencies for Project 'Sentry-MDK', Target 'Sentry-MDK': (DO NOT MODIFY !)
 CompilerVersion: 5060528::V5.06 update 5 (build 528)::ARMCC
-F (../Core/Src/main.c)(0x6B000B5A)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\main.o --omf_browse sentry-mdk\main.crf --depend sentry-mdk\main.d)
+F (../Core/Src/main.c)(0x6B0F8D4D)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\main.o --omf_browse sentry-mdk\main.crf --depend sentry-mdk\main.d)
 I (../Core/Inc/main.h)(0x6B000B5A)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
 I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6B000B5A)
@@ -64,7 +64,7 @@ I (../bsp/bsp_can.h)(0x6AE5DF61)
 I (../bsp/serial.h)(0x6B05865F)
 I (D:\Keil\ARM\ARMCC\include\stdarg.h)(0x588B8344)
 I (../modules/DJI_motor.h)(0x6AF5C213)
-I (../modules/pid.h)(0x6AE5DF61)
+I (../modules/pid.h)(0x6B1553BA)
 I (D:\Keil\ARM\ARMCC\include\math.h)(0x588B8344)
 I (../RTOSTask/robotTask.h)(0x6B0255A7)
 I (../modules/remote.h)(0x6AE5DF61)
@@ -88,8 +88,9 @@ I (../modules/crc.h)(0x6AE5DF61)
 I (../modules/buzzer.h)(0x6B05865F)
 I (../application/chassis.h)(0x6B0255A9)
 I (../modules/DM_motor.h)(0x6B0B9B61)
-I (../application/cmd.h)(0x6B09846F)
-I (../application/gimbal.h)(0x6B08EFDE)
+I (../application/cmd.h)(0x6B139CEC)
+I (../application/gimbal.h)(0x6B15575F)
+I (../modules/feedforward.h)(0x6B15573C)
 I (../application/shoot.h)(0x6AF6D374)
 F (../Core/Src/gpio.c)(0x6B000B57)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\gpio.o --omf_browse sentry-mdk\gpio.crf --depend sentry-mdk\gpio.d)
 I (../Core/Inc/gpio.h)(0x6B000B57)
@@ -129,7 +130,7 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h)(0x69CA73BD)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd.h)(0x69CA73BD)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_usb.h)(0x69CA73BD)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h)(0x69CA73BD)
-F (../Core/Src/freertos.c)(0x6B015DBD)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\freertos.o --omf_browse sentry-mdk\freertos.crf --depend sentry-mdk\freertos.d)
+F (../Core/Src/freertos.c)(0x6B0F8D4D)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\freertos.o --omf_browse sentry-mdk\freertos.crf --depend sentry-mdk\freertos.d)
 I (../Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h)(0x69CA7395)
 I (D:\Keil\ARM\ARMCC\include\stddef.h)(0x588B8344)
 I (D:\Keil\ARM\ARMCC\include\stdint.h)(0x588B8344)
@@ -478,7 +479,7 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h)(0x69CA73BD)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd.h)(0x69CA73BD)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_usb.h)(0x69CA73BD)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h)(0x69CA73BD)
-F (startup_stm32f407xx.s)(0x6B0265C6)(--cpu Cortex-M4.fp.sp -g --apcs=interwork --pd "__MICROLIB SETA 1" -I ../Drivers/CMSIS/Include-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include--pd "__UVISION_VERSION SETA 543" --pd "STM32F407xx SETA 1" --pd "_RTE_ SETA 1"--list startup_stm32f407xx.lst --xref -o sentry-mdk\startup_stm32f407xx.o --depend sentry-mdk\startup_stm32f407xx.d)
+F (startup_stm32f407xx.s)(0x6B0F8C6F)(--cpu Cortex-M4.fp.sp -g --apcs=interwork --pd "__MICROLIB SETA 1" -I ../Drivers/CMSIS/Include-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include--pd "__UVISION_VERSION SETA 543" --pd "STM32F407xx SETA 1" --pd "_RTE_ SETA 1"--list startup_stm32f407xx.lst --xref -o sentry-mdk\startup_stm32f407xx.o --depend sentry-mdk\startup_stm32f407xx.d)
 F (../Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_tim.c)(0x69CA73BD)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\stm32f4xx_hal_tim.o --omf_browse sentry-mdk\stm32f4xx_hal_tim.crf --depend sentry-mdk\stm32f4xx_hal_tim.d)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
 I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6B000B5A)
@@ -1353,7 +1354,7 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h)(0x69CA73BD)
 I (D:\Keil\ARM\ARMCC\include\string.h)(0x588B8344)
 I (D:\Keil\ARM\ARMCC\include\stdlib.h)(0x588B8344)
 F (..\bsp\serial.h)(0x6B05865F)()
-F (..\bsp\serial.c)(0x6AE5DF61)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\serial.o --omf_browse sentry-mdk\serial.crf --depend sentry-mdk\serial.d)
+F (..\bsp\serial.c)(0x6B141B58)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\serial.o --omf_browse sentry-mdk\serial.crf --depend sentry-mdk\serial.d)
 I (..\bsp\serial.h)(0x6B05865F)
 I (../Core/Inc/usart.h)(0x6B000B59)
 I (../Core/Inc/main.h)(0x6B000B5A)
@@ -1529,8 +1530,8 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_usb.h)(0x69CA73BD)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h)(0x69CA73BD)
 I (D:\Keil\ARM\ARMCC\include\stdlib.h)(0x588B8344)
 I (D:\Keil\ARM\ARMCC\include\string.h)(0x588B8344)
-F (..\modules\pid.c)(0x6B0905C8)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\pid.o --omf_browse sentry-mdk\pid.crf --depend sentry-mdk\pid.d)
-I (..\modules\pid.h)(0x6AE5DF61)
+F (..\modules\pid.c)(0x6B154660)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\pid.o --omf_browse sentry-mdk\pid.crf --depend sentry-mdk\pid.d)
+I (..\modules\pid.h)(0x6B1553BA)
 I (../Core/Inc/main.h)(0x6B000B5A)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
 I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6B000B5A)
@@ -1569,10 +1570,10 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_usb.h)(0x69CA73BD)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h)(0x69CA73BD)
 I (D:\Keil\ARM\ARMCC\include\math.h)(0x588B8344)
 I (D:\Keil\ARM\ARMCC\include\string.h)(0x588B8344)
-F (..\modules\pid.h)(0x6AE5DF61)()
+F (..\modules\pid.h)(0x6B1553BA)()
 F (..\modules\DJI_motor.c)(0x6AFECACD)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\dji_motor.o --omf_browse sentry-mdk\dji_motor.crf --depend sentry-mdk\dji_motor.d)
 I (..\modules\DJI_motor.h)(0x6AF5C213)
-I (..\modules\pid.h)(0x6AE5DF61)
+I (..\modules\pid.h)(0x6B1553BA)
 I (../Core/Inc/main.h)(0x6B000B5A)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
 I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6B000B5A)
@@ -1745,7 +1746,7 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_usb.h)(0x69CA73BD)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h)(0x69CA73BD)
 I (D:\Keil\ARM\ARMCC\include\string.h)(0x588B8344)
 I (D:\Keil\ARM\ARMCC\include\stdlib.h)(0x588B8344)
-I (..\modules\pid.h)(0x6AE5DF61)
+I (..\modules\pid.h)(0x6B1553BA)
 I (D:\Keil\ARM\ARMCC\include\math.h)(0x588B8344)
 F (..\modules\BMI088.c)(0x6AE5DF61)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\bmi088.o --omf_browse sentry-mdk\bmi088.crf --depend sentry-mdk\bmi088.d)
 I (..\modules\BMI088.h)(0x6AE5DF61)
@@ -1839,7 +1840,7 @@ I (../bsp/bsp_pwm.h)(0x6B0255AB)
 I (../Core/Inc/tim.h)(0x6B000B59)
 I (..\modules\mahony.h)(0x6B0256B4)
 I (D:\Keil\ARM\ARMCC\include\math.h)(0x588B8344)
-I (..\modules\pid.h)(0x6AE5DF61)
+I (..\modules\pid.h)(0x6B1553BA)
 I (..\modules\kalman_filter.h)(0x6AE5DF61)
 I (..\modules\matrix.h)(0x6AE5DF61)
 F (..\modules\IMU.h)(0x6B02638A)()
@@ -2048,7 +2049,7 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h)(0x69CA73BD)
 I (..\modules\crc.h)(0x6AE5DF61)
 I (D:\Keil\ARM\ARMCC\include\string.h)(0x588B8344)
 F (..\modules\protocol.h)(0x6AE5DF61)()
-F (..\modules\vision.c)(0x6AE5DF61)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\vision.o --omf_browse sentry-mdk\vision.crf --depend sentry-mdk\vision.d)
+F (..\modules\vision.c)(0x6B0E763E)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\vision.o --omf_browse sentry-mdk\vision.crf --depend sentry-mdk\vision.d)
 I (..\modules\vision.h)(0x6B0BB768)
 I (../Core/Inc/main.h)(0x6B000B5A)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
@@ -2101,46 +2102,6 @@ I (..\modules\protocol.h)(0x6AE5DF61)
 I (..\modules\crc.h)(0x6AE5DF61)
 I (..\modules\deamon.h)(0x6AE5DF61)
 F (..\modules\vision.h)(0x6B0BB768)()
-F (..\modules\feedback.h)(0x6AE5DF61)()
-F (..\modules\feedback.c)(0x6AE5DF61)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\feedback.o --omf_browse sentry-mdk\feedback.crf --depend sentry-mdk\feedback.d)
-I (..\modules\feedback.h)(0x6AE5DF61)
-I (../Core/Inc/main.h)(0x6B000B5A)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
-I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6B000B5A)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h)(0x69CA73BD)
-I (../Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h)(0x69CA73BD)
-I (../Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h)(0x69CA73BD)
-I (../Drivers/CMSIS/Include/core_cm4.h)(0x69CA73BD)
-I (D:\Keil\ARM\ARMCC\include\stdint.h)(0x588B8344)
-I (../Drivers/CMSIS/Include/cmsis_version.h)(0x69CA73BD)
-I (../Drivers/CMSIS/Include/cmsis_compiler.h)(0x69CA73BD)
-I (../Drivers/CMSIS/Include/cmsis_armcc.h)(0x69CA73BD)
-I (../Drivers/CMSIS/Include/mpu_armv7.h)(0x69CA73BD)
-I (../Drivers/CMSIS/Device/ST/STM32F4xx/Include/system_stm32f4xx.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy/stm32_hal_legacy.h)(0x69CA73BD)
-I (D:\Keil\ARM\ARMCC\include\stddef.h)(0x588B8344)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc_ex.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio_ex.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_exti.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma_ex.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_cortex.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_can.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash_ex.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash_ramfunc.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr_ex.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_spi.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_usb.h)(0x69CA73BD)
-I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h)(0x69CA73BD)
-I (D:\Keil\ARM\ARMCC\include\math.h)(0x588B8344)
 F (..\modules\buzzer.c)(0x6B026CBB)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\buzzer.o --omf_browse sentry-mdk\buzzer.crf --depend sentry-mdk\buzzer.d)
 I (..\modules\buzzer.h)(0x6B05865F)
 I (../Core/Inc/main.h)(0x6B000B5A)
@@ -2184,8 +2145,50 @@ I (../Core/Inc/tim.h)(0x6B000B59)
 I (D:\Keil\ARM\ARMCC\include\stdlib.h)(0x588B8344)
 I (D:\Keil\ARM\ARMCC\include\string.h)(0x588B8344)
 F (..\modules\buzzer.h)(0x6B05865F)()
-F (..\application\cmd.c)(0x6B0BD49C)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\cmd.o --omf_browse sentry-mdk\cmd.crf --depend sentry-mdk\cmd.d)
-I (..\application\cmd.h)(0x6B09846F)
+F (..\modules\feedforward.c)(0x6B155723)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\feedforward.o --omf_browse sentry-mdk\feedforward.crf --depend sentry-mdk\feedforward.d)
+I (..\modules\feedforward.h)(0x6B15573C)
+I (../Core/Inc/main.h)(0x6B000B5A)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
+I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6B000B5A)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h)(0x69CA73BD)
+I (../Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h)(0x69CA73BD)
+I (../Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h)(0x69CA73BD)
+I (../Drivers/CMSIS/Include/core_cm4.h)(0x69CA73BD)
+I (D:\Keil\ARM\ARMCC\include\stdint.h)(0x588B8344)
+I (../Drivers/CMSIS/Include/cmsis_version.h)(0x69CA73BD)
+I (../Drivers/CMSIS/Include/cmsis_compiler.h)(0x69CA73BD)
+I (../Drivers/CMSIS/Include/cmsis_armcc.h)(0x69CA73BD)
+I (../Drivers/CMSIS/Include/mpu_armv7.h)(0x69CA73BD)
+I (../Drivers/CMSIS/Device/ST/STM32F4xx/Include/system_stm32f4xx.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy/stm32_hal_legacy.h)(0x69CA73BD)
+I (D:\Keil\ARM\ARMCC\include\stddef.h)(0x588B8344)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc_ex.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio_ex.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_exti.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma_ex.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_cortex.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_can.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash_ex.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash_ramfunc.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr_ex.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_spi.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_usb.h)(0x69CA73BD)
+I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h)(0x69CA73BD)
+I (D:\Keil\ARM\ARMCC\include\stdlib.h)(0x588B8344)
+I (D:\Keil\ARM\ARMCC\include\string.h)(0x588B8344)
+I (D:\Keil\ARM\ARMCC\include\math.h)(0x588B8344)
+F (..\modules\feedforward.h)(0x6B15573C)()
+F (..\application\cmd.c)(0x6B127530)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\cmd.o --omf_browse sentry-mdk\cmd.crf --depend sentry-mdk\cmd.d)
+I (..\application\cmd.h)(0x6B139CEC)
 I (../Core/Inc/main.h)(0x6B000B5A)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
 I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6B000B5A)
@@ -2229,7 +2232,7 @@ I (../modules/buzzer.h)(0x6B05865F)
 I (../bsp/bsp_pwm.h)(0x6B0255AB)
 I (../Core/Inc/tim.h)(0x6B000B59)
 I (../modules/DJI_motor.h)(0x6AF5C213)
-I (../modules/pid.h)(0x6AE5DF61)
+I (../modules/pid.h)(0x6B1553BA)
 I (../bsp/bsp_can.h)(0x6AE5DF61)
 I (../Core/Inc/can.h)(0x6B000B59)
 I (../modules/DM_motor.h)(0x6B0B9B61)
@@ -2258,14 +2261,15 @@ I (../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h)(0x69CA73BD
 I (../modules/protocol.h)(0x6AE5DF61)
 I (../modules/crc.h)(0x6AE5DF61)
 I (..\application\chassis.h)(0x6B0255A9)
-I (..\application\gimbal.h)(0x6B08EFDE)
+I (..\application\gimbal.h)(0x6B15575F)
+I (../modules/feedforward.h)(0x6B15573C)
 I (..\application\shoot.h)(0x6AF6D374)
-F (..\application\cmd.h)(0x6B09846F)()
-F (..\application\chassis.c)(0x6B0BF8CC)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\chassis.o --omf_browse sentry-mdk\chassis.crf --depend sentry-mdk\chassis.d)
+F (..\application\cmd.h)(0x6B139CEC)()
+F (..\application\chassis.c)(0x6B1546C8)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\chassis.o --omf_browse sentry-mdk\chassis.crf --depend sentry-mdk\chassis.d)
 I (..\application\chassis.h)(0x6B0255A9)
 I (D:\Keil\ARM\ARMCC\include\math.h)(0x588B8344)
 I (../modules/DJI_motor.h)(0x6AF5C213)
-I (../modules/pid.h)(0x6AE5DF61)
+I (../modules/pid.h)(0x6B1553BA)
 I (../Core/Inc/main.h)(0x6B000B5A)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
 I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6B000B5A)
@@ -2307,7 +2311,7 @@ I (../bsp/bsp_can.h)(0x6AE5DF61)
 I (../Core/Inc/can.h)(0x6B000B59)
 I (D:\Keil\ARM\ARMCC\include\stdlib.h)(0x588B8344)
 I (../modules/DM_motor.h)(0x6B0B9B61)
-I (..\application\cmd.h)(0x6B09846F)
+I (..\application\cmd.h)(0x6B139CEC)
 I (../modules/buzzer.h)(0x6B05865F)
 I (../bsp/bsp_pwm.h)(0x6B0255AB)
 I (../Core/Inc/tim.h)(0x6B000B59)
@@ -2335,12 +2339,13 @@ I (../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_core.h)(0x69CA73BD)
 I (../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h)(0x69CA73BD)
 I (../modules/protocol.h)(0x6AE5DF61)
 I (../modules/crc.h)(0x6AE5DF61)
-I (..\application\gimbal.h)(0x6B08EFDE)
+I (..\application\gimbal.h)(0x6B15575F)
+I (../modules/feedforward.h)(0x6B15573C)
 I (..\application\shoot.h)(0x6AF6D374)
 F (..\application\chassis.h)(0x6B0255A9)()
-F (..\application\gimbal.c)(0x6B0BD58D)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\gimbal.o --omf_browse sentry-mdk\gimbal.crf --depend sentry-mdk\gimbal.d)
-I (..\application\gimbal.h)(0x6B08EFDE)
-I (..\application\cmd.h)(0x6B09846F)
+F (..\application\gimbal.c)(0x6B156D59)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\gimbal.o --omf_browse sentry-mdk\gimbal.crf --depend sentry-mdk\gimbal.d)
+I (..\application\gimbal.h)(0x6B15575F)
+I (..\application\cmd.h)(0x6B139CEC)
 I (../Core/Inc/main.h)(0x6B000B5A)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
 I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6B000B5A)
@@ -2384,7 +2389,7 @@ I (../modules/buzzer.h)(0x6B05865F)
 I (../bsp/bsp_pwm.h)(0x6B0255AB)
 I (../Core/Inc/tim.h)(0x6B000B59)
 I (../modules/DJI_motor.h)(0x6AF5C213)
-I (../modules/pid.h)(0x6AE5DF61)
+I (../modules/pid.h)(0x6B1553BA)
 I (../bsp/bsp_can.h)(0x6AE5DF61)
 I (../Core/Inc/can.h)(0x6B000B59)
 I (../modules/DM_motor.h)(0x6B0B9B61)
@@ -2414,11 +2419,12 @@ I (../modules/protocol.h)(0x6AE5DF61)
 I (../modules/crc.h)(0x6AE5DF61)
 I (..\application\chassis.h)(0x6B0255A9)
 I (..\application\shoot.h)(0x6AF6D374)
-F (..\application\gimbal.h)(0x6B08EFDE)()
-F (..\application\shoot.c)(0x6AFE87F0)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\shoot.o --omf_browse sentry-mdk\shoot.crf --depend sentry-mdk\shoot.d)
+I (../modules/feedforward.h)(0x6B15573C)
+F (..\application\gimbal.h)(0x6B15575F)()
+F (..\application\shoot.c)(0x6B1546C8)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\shoot.o --omf_browse sentry-mdk\shoot.crf --depend sentry-mdk\shoot.d)
 I (..\application\shoot.h)(0x6AF6D374)
 I (../modules/DJI_motor.h)(0x6AF5C213)
-I (../modules/pid.h)(0x6AE5DF61)
+I (../modules/pid.h)(0x6B1553BA)
 I (../Core/Inc/main.h)(0x6B000B5A)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x69CA73BD)
 I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6B000B5A)
@@ -2460,7 +2466,7 @@ I (D:\Keil\ARM\ARMCC\include\string.h)(0x588B8344)
 I (../bsp/bsp_can.h)(0x6AE5DF61)
 I (../Core/Inc/can.h)(0x6B000B59)
 I (D:\Keil\ARM\ARMCC\include\stdlib.h)(0x588B8344)
-I (..\application\cmd.h)(0x6B09846F)
+I (..\application\cmd.h)(0x6B139CEC)
 I (../modules/buzzer.h)(0x6B05865F)
 I (../bsp/bsp_pwm.h)(0x6B0255AB)
 I (../Core/Inc/tim.h)(0x6B000B59)
@@ -2490,7 +2496,8 @@ I (../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h)(0x69CA73BD
 I (../modules/protocol.h)(0x6AE5DF61)
 I (../modules/crc.h)(0x6AE5DF61)
 I (..\application\chassis.h)(0x6B0255A9)
-I (..\application\gimbal.h)(0x6B08EFDE)
+I (..\application\gimbal.h)(0x6B15575F)
+I (../modules/feedforward.h)(0x6B15573C)
 F (..\application\shoot.h)(0x6AF6D374)()
 F (..\application\chassis.h)(0x6B0255A9)()
 F (../Middlewares/Third_Party/FreeRTOS/Source/croutine.c)(0x69CA7395)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\croutine.o --omf_browse sentry-mdk\croutine.crf --depend sentry-mdk\croutine.d)
@@ -2671,7 +2678,7 @@ I (../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F/portmacro.h
 I (../Middlewares/Third_Party/FreeRTOS/Source/include/mpu_wrappers.h)(0x69CA7395)
 I (../Middlewares/Third_Party/FreeRTOS/Source/include/task.h)(0x69CA7395)
 I (../Middlewares/Third_Party/FreeRTOS/Source/include/list.h)(0x69CA7395)
-F (..\RTOSTask\robotTask.c)(0x6B0BA7D5)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\robottask.o --omf_browse sentry-mdk\robottask.crf --depend sentry-mdk\robottask.d)
+F (..\RTOSTask\robotTask.c)(0x6B156A45)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\robottask.o --omf_browse sentry-mdk\robottask.crf --depend sentry-mdk\robottask.d)
 I (..\RTOSTask\robotTask.h)(0x6B0255A7)
 I (../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.h)(0x69CA7395)
 I (D:\Keil\ARM\ARMCC\include\stdint.h)(0x588B8344)
@@ -2726,7 +2733,7 @@ I (../modules/IMU.h)(0x6B02638A)
 I (../bsp/bsp_pwm.h)(0x6B0255AB)
 I (../Core/Inc/tim.h)(0x6B000B59)
 I (../modules/mahony.h)(0x6B0256B4)
-I (../modules/pid.h)(0x6AE5DF61)
+I (../modules/pid.h)(0x6B1553BA)
 I (../modules/kalman_filter.h)(0x6AE5DF61)
 I (../modules/matrix.h)(0x6AE5DF61)
 I (../bsp/bsp_usb.h)(0x6AE5DF61)
@@ -2746,8 +2753,9 @@ I (../modules/DJI_motor.h)(0x6AF5C213)
 I (../bsp/bsp_can.h)(0x6AE5DF61)
 I (../Core/Inc/can.h)(0x6B000B59)
 I (../modules/DM_motor.h)(0x6B0B9B61)
-I (../application/cmd.h)(0x6B09846F)
-I (../application/gimbal.h)(0x6B08EFDE)
+I (../application/cmd.h)(0x6B139CEC)
+I (../application/gimbal.h)(0x6B15575F)
+I (../modules/feedforward.h)(0x6B15573C)
 I (../application/shoot.h)(0x6AF6D374)
 F (..\RTOSTask\robotTask.h)(0x6B0255A7)()
 F (../USB_DEVICE/App/usb_device.c)(0x6AC4EAA5)(--c99 -c --cpu Cortex-M4.fp.sp -D__MICROLIB -g -O2 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../bsp -I ../application -I ../modules -I ../bsp/can -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../RTOSTask -I ../USB_DEVICE/App -I ../USB_DEVICE/Target -I ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc-I.\RTE\_Sentry-MDK-ID:\Keil\ARM\CMSIS\6.2.0\CMSIS\Core\Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx-o sentry-mdk\usb_device.o --omf_browse sentry-mdk\usb_device.crf --depend sentry-mdk\usb_device.d)

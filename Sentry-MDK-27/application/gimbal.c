@@ -7,9 +7,23 @@ typedef struct
   DM_motor_config_s yaw_motor;
   DM_motor_config_s big_pitch_motor;
   DM_motor_config_s small_pitch_motor;
+  
+  //前馈
+  uint8_t smallYaw_ff_id;
+  feedforward_config_s smallYaw_ff;
+  
   gimbal_data_s data;
 }gimbal_instance_s;
 gimbal_instance_s *gimbal = NULL;
+
+float gimbal_smallPitch_feedforward(void)
+{
+  IMU_data_s IMU_data = IMU_getData();
+  float angle = IMU_data.filter_roll * GIMBAL_DEG_TO_RAD;
+  
+  float output = feedforward_gravity_calc(gimbal->smallYaw_ff_id, -gimbal->data.smallPitch_angle);
+  return output;
+}
 
 /***********************************外部调用*************************************/
 /**
@@ -20,6 +34,7 @@ void gimbal_init(void)
 {
   gimbal = (gimbal_instance_s *)malloc(sizeof(gimbal_instance_s));
   memset(gimbal,0,sizeof(gimbal_instance_s));
+  
   
   gimbal->yaw_motor = (DM_motor_config_s)
   {
@@ -43,6 +58,7 @@ void gimbal_init(void)
       .maxout = 8.0f,     //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
+      .feedforward_f = NULL,
     },
     
     //位置环：底盘反扭/跟随用
@@ -54,6 +70,7 @@ void gimbal_init(void)
       .maxout = 10.0f,    //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
+      .feedforward_f = NULL,
     },
   };
   
@@ -79,6 +96,7 @@ void gimbal_init(void)
       .maxout = 10.0f,     //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
+      .feedforward_f = NULL,
     },
     
     //位置环：底盘反扭/跟随用
@@ -90,9 +108,21 @@ void gimbal_init(void)
       .maxout = 5.0f,    //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_i_separation,
+      .feedforward_f = NULL,
     },
   };
   
+  //小yaw前馈补偿
+  gimbal->smallYaw_ff = (feedforward_config_s)
+  {
+    .mode = feedforward_mode_gravity,
+    .gravity_config = 
+    {
+      .horizon_torque = -0.23057f,
+    }
+  };
+  
+  //小pitch电机PID参数
   gimbal->small_pitch_motor = (DM_motor_config_s)
   {
     .motor_type   = DM_J4310,
@@ -104,31 +134,34 @@ void gimbal_init(void)
     .PMAX         = 3.1415926f,
     .VMAX         = 30.0f,
     .TMAX         = 10.0f,
-    .feedback_alpha= 0.0f,
+    .feedback_alpha= 0.4f,
     
     //速度环：小陀螺用
     .pid_speed = {
-      .kp     = 1.0f,
-      .ki     = 0.01f,
+      .kp     = 1.0f,//1.1
+      .ki     = 0.01f,//0.01
       .kd     = 0,
-      .max_i  = 1.0f,      //积分限幅
+      .max_i  = 0.20f,      //积分限幅
       .maxout = 10.0f,     //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
+      .feedforward_f = gimbal_smallPitch_feedforward,
     },
     
     //位置环：底盘反扭/跟随用
     .pid_position = {
-      .kp     = 22.0f,
+      .kp     = 25.0f,
       .ki     = 0,
       .kd     = 0,
       .max_i  = 2.0f,      //积分限幅
-      .maxout = 9.0f,    //输出限幅
+      .maxout = 12.0f,    //输出限幅
       .dead   = 0,         //死区
-      .pid_mode = pid_mode_i_separation,
+      .pid_mode = pid_mode_normal,
+      .feedforward_f = NULL,
     },
   };
   
+  gimbal->smallYaw_ff_id = feedforward_init(&gimbal->smallYaw_ff);
   DM_motor_init(&gimbal->yaw_motor);
   DM_motor_init(&gimbal->big_pitch_motor);
   DM_motor_init(&gimbal->small_pitch_motor);
@@ -223,7 +256,7 @@ gimbal_status_e gimbal_work(void)
   }
   else
   {
-    gimbal->data.bigPitch_angle = 5.0f * GIMBAL_DEG_TO_RAD;
+    gimbal->data.bigPitch_angle = 3.0f * GIMBAL_DEG_TO_RAD;
   }
   
   //传参（cmd 为 deg，统一换算成 rad）

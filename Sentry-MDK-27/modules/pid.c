@@ -120,6 +120,10 @@ pid_status_e pid_calculate(float target,float measure,pid_instance_s *pid_instan
   pid_instance->i_out = pid_instance->ki * pid_instance->i_term;
   pid_instance->d_out = pid_instance->kd * pid_instance->d_term;
   
+  //前馈计算
+  if(pid_instance->feedforward_f != NULL)
+    pid_instance->f_out = pid_instance->feedforward_f();
+  
   //保存参数
   pid_instance->last_output = pid_instance->output;
   pid_instance->last_e = pid_instance->error;

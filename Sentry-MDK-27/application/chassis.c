@@ -96,6 +96,7 @@ void chassis_init(void)
       .maxout = 8000.0f,   //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
+      .feedforward_f = NULL,
     },
     
     //位置环（底盘不使用）
@@ -107,6 +108,7 @@ void chassis_init(void)
       .maxout = 0,         //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_i_separation,
+      .feedforward_f = NULL,
     },
   };
   
@@ -142,6 +144,7 @@ void chassis_init(void)
 //      .maxout = 28.0f,     //输出限幅
 //      .dead   = 0,         //死区
 //      .pid_mode = pid_mode_normal,
+//      .feedforward_f = NULL,
 //    },
 //    
 //    //位置环：底盘反扭/跟随用
@@ -153,6 +156,7 @@ void chassis_init(void)
 //      .maxout = 100.0f,    //输出限幅
 //      .dead   = 0,         //死区
 //      .pid_mode = pid_mode_i_separation,
+//      .feedforward_f = NULL,
 //    },
 //  };
 //  

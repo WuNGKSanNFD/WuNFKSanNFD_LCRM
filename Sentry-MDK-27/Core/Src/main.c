@@ -112,6 +112,9 @@ int main(void)
   MX_TIM10_Init();
   MX_TIM4_Init();
   /* USER CODE BEGIN 2 */
+  
+  /* init code for USB_DEVICE */
+  MX_USB_DEVICE_Init();
 
   robot_init();
   /* USER CODE END 2 */

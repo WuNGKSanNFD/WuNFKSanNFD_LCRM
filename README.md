@@ -8,8 +8,9 @@
 | 主控 | STM32F407IGHx，HSE 12 MHz → PLL → **SYSCLK 168 MHz**（APB1 42 MHz / APB2 84 MHz） |
 | 软件栈 | STM32Cube FW_F4 V1.28.3 + FreeRTOS（CMSIS-RTOS2，heap_4，1000 Hz tick，堆 20 000 B） |
 | 工具链 | ARMCC V5.06 update 5（AC5），CMSIS 6.2.0 / DFP 3.1.1 |
-| 当前版本 | **V3.0.0**（2026-11-29，云台 **yaw** / **小陀螺** / **底盘跟随** 三项上车验证通过；**键鼠控制**实装：WASD 位移、鼠标云台、Q 抬头低头、Shift 小陀螺） |
-| 最近构建 | Code 58 396 B / RO-data 4 128 B / RW-data 656 B / ZI-data 93 856 B，0 error 0 warning，构建 6 s（2026-11-29 18:05 全量重建） |
+| 当前版本 | **V3.0.1**（2026-12-07，**审查与诊断批次**：三份调参数据定案 + DM/PVM、视觉通信、USART6 调试口、前馈四路代码审查；同期接通并标定 small pitch 重力前馈 `horizon_torque = -0.23057`、USB 初始化提前到 `main()`；**前馈与参数改动未上车验证**） |
+| 上一版本 | **V3.0.0**（2026-11-29，云台 **yaw** / **小陀螺** / **底盘跟随** 三项上车验证通过；**键鼠控制**实装：WASD 位移、鼠标云台、Q 抬头低头、Shift 小陀螺） |
+| 最近构建 | Code 58 396 B / RO-data 4 128 B / RW-data 656 B / ZI-data 93 856 B，0 error 0 warning，构建 6 s（**2026-11-29 18:05 全量重建，对应 V3.0.0**；V3.0.1 改动后未做全量重建记录） |
 
 **文档说明**
 
@@ -20,7 +21,7 @@
 
 飞书知识库文档 `IxyOwRZHmixeWykl0LQc4KMDngZ` 为登录可见，当前环境无法读取，故本文暂未引用其中内容；待补充后应重点核对第 8 章的里程碑与需求条目。凡是**仅凭提交信息**得出、未经代码交叉验证的阶段，文中已标注「据提交信息」。
 
-V2.1.1 已提交为 `c8ad9ab`（2026-11-19）；**V2.1.2 与 V3.0.0 的改动都还在工作区**（相对 `c8ad9ab` 的差异），第 3.14 / 3.15 节即依据该差异整理。
+V2.1.1 已提交为 `c8ad9ab`（2026-11-19），V2.1.2 与 V3.0.0 已随 `37df4da`（2026-11-29）提交；**V3.0.1 的改动仍在工作区**。第 3.14~3.15 节对应 `c8ad9ab → 37df4da` 的差异，第 3.16 节依据当前工作区差异整理。V3.0.1 另有三份调参分析（`调参数据/*分析/`）与两份审查报告（`docs/`）。
 
 ---
 
@@ -87,11 +88,14 @@ V2.1.1 已提交为 `c8ad9ab`（2026-11-19）；**V2.1.2 与 V3.0.0 的改动都
 | 2026-11-16 | `1343ab3` | **V2.1.0** | 底盘与发射机构完成上车验证，修复若干缺陷 |
 | 2026-11-19 | `c8ad9ab` | **V2.1.1** | 云台 pitch 双轴上车验证，修复云台映射 / 使能 / 掩码缺陷 |
 | 2026-11-20 | 工作区（未提交） | **V2.1.2** | 云台 big pitch 参数调整：kp 6→16、抬头角 86°→88° |
-| 2026-11-29 | 工作区（未提交） | **V3.0.0**（记为 v30.0） | 云台 yaw / 小陀螺 / 底盘跟随上车验证；键鼠控制实装（位移 / 小陀螺 / 抬头低头） |
+| 2026-11-29 | `37df4da` | **V3.0.0**（记为 v30.0） | 云台 yaw / 小陀螺 / 底盘跟随上车验证；键鼠控制实装（位移 / 小陀螺 / 抬头低头） |
+| 2026-11-30 ~ 12-07 | 工作区（未提交） | **V3.0.1**（记为 v301，审查批次） | 三份调参数据定案（yaw1 / yaw2 / 速度反馈 α）+ DM·PVM / 视觉通信 / USART6 调试口 / 前馈四路代码审查；USB 初始化提前到 `main()`；**未上车** |
 
 > 版本号在 11-02 之后重新起算（`V1.1.0` → `V2.0.0`），与 10-31 的「V2.0」不是同一条编号序列 —— 前者指工程重构批次，后者指整车功能版本，记录时需区分。
 >
-> V2.1.1 已产出提交 `c8ad9ab`；V2.1.2 与 V3.0.0 尚无提交，本文以工作区相对 `c8ad9ab` 的差异为准。
+> V2.1.1 已产出提交 `c8ad9ab`；V2.1.2 与 V3.0.0 已随 `37df4da` 提交；V3.0.1 尚未提交，本文以其工作区差异为准。
+>
+> V3.0.1 不新增整车功能，性质是**把前三版靠手感和现象调的参数，用数据与代码审查逐条坐实**——本节的结论大多以「已定位 / 已给出改法 / 未实装」形态存在，与 V3.0.0「已上车验证」需要分开读。
 
 ---
 
@@ -760,6 +764,74 @@ V2.1.1 的 86° 是在「90° 会顶结构限位」下留 4° 余量的保守值
 
 ---
 
+### 3.16 2026-11-30 ~ 12-07 · V3.0.1：数据定案 + 四路代码审查
+
+> **本版性质**：不新增整车功能。做的是把 V3.0.0 之前"靠现象调"的部分，用**日志数据**和**代码审查**逐条坐实；同期把 small pitch 的重力前馈接通并用新采的静态数据标定。**前馈与参数改动均未上车验证**。
+
+#### 一、三份调参数据的定案
+
+三份原始日志与相应分析分别放在 `调参数据/yaw1分析/`、`调参数据/yaw2分析/`、`调参数据/yaw_speed_feedback分析/`。
+
+| 数据集 | 现象 | 定量结论 | 落点 |
+| --- | --- | --- | --- |
+| `yaw1.csv` | 静止自激，±2.5°，25% 超调，力矩在 ±10 N·m 之间打满 | **1.75 Hz 极限环**，ζ≈0.01。根因是位置环 `kp` 与速度环带宽比接近 **1:1**，加上 `kd=400` 无滤波 + 误差微分突跳（目标阶跃时 D 项瞬时打满）+ 速度环 `ki` 过大（`max_i` 在 20 ms 内饱和） | 改法即 V3.0.0 参数：`kd 400→80`、速度环 `1.1 / 0.005 / 0.1` |
+| `yaw2.csv` | 静止 std 0.0067°，3.2° 扰动后长余振 | **3.1 Hz 余振，ζ≈0.013**。余振频率随 `kp` 线性变化 ⇒ 是**回路模态**，不是机械谐振 | 建议 `kp 12 / kd 130` + `i_separation` + `d_onMeasurement`，速度环 `kp 1.6`、`max_i 0.5`（**未实装**） |
+| `yaw_speed_feedback1.csv` | 给速度反馈加滤波后振荡更严重 | 静态速度反馈 σ=0.00801 rad/s（12 位 LSB = 0.014652），白噪声。一阶低通 `α=0.8` 在 2 ms 下对应 fc≈17.8 Hz，**3.1 Hz 处只衰减 0.13 dB，却引入 −9.9° 相位**；而 D 项在 3.1 Hz 只能提供 +11° 相位，被吃掉 9.9° 后净剩 1° | 解释成立；`α=0.8` 只适用于**环外**观测，不能放进环内（big pitch 现为 0.8，见 §6.3#27） |
+
+> 方法论：日志采样率由遥控指令的阶梯图案反推为 **≈6 ms/点（167 Hz）**（1:1 与 1:2 两种比例、1.5× 的 4 ms 指令周期）。环路频率 ∝ `kp` 这一条，是区分"回路模态"与"机械谐振"最省事的判据，建议以后固化成流程。
+
+#### 二、DM 电机与 PVM（位置速度模式）
+
+排查"电机改成 PVM 后下发指令无响应"，定位到链路三个断点（详见 `docs/DM_motor代码审查.md` §五）：
+
+1. **`DM_Motor_mode()` 用错下标**：`DM_instance[idx]->ID`（`idx` 是**实例总数**，指向表尾之后），注册 3 台时 `DM_instance[3] == NULL` → **HardFault**；且该函数不更新本地 `control_mode`；
+2. **`DM_motor_init()` 从不写 `REG_CTRL_MODE(0x0A)`**：模式只存在于电机内部，固件不掌握；
+3. **`DM_Motor_pidWork()` 的发送循环不判 `control_mode`**：PVM 电机会同时收到 `ID` 的 MIT 帧与 `0x100+ID` 的 PVM 帧。
+
+配套结论：PVM 帧里的 `vel` 是**电机内部位置环的速度前馈/限幅**，不是"以该速度转动"；要纯速度控制应用速度模式（CTRL_MODE=3，帧 ID `0x200+ID`），工程里尚未实现。
+
+#### 三、视觉 / USB / USART6 通信
+
+| 对象 | 结论 |
+| --- | --- |
+| `vision.c` 接收缓冲 | `uint8_t a[40]` + **无界 `memcpy`**（`vision.c:17`，在任何校验之前执行）→ 一个 64 字节包就越界 24 字节。且 `a` 全文**无任何读取点**，是纯冗余 → 建议直接删 |
+| `protocol.c` 解包 | 不校验 `data_len`（`protocol.c:65`）；`len = 9 + data_len` 在 `uint16_t` 下会**回绕**（65535→8），CRC 能通过而 `memcpy` 达 65 KB。另 map 显示 `protocol_rx`(40 B) 与 `tx_array`(22 B) **在 .bss 里紧邻**（0x200005F4 / 0x2000061C），溢出会直接改写待发缓冲 |
+| USB 枚举 | 原 `MX_USB_DEVICE_Init()` 在 `defaultTask`（512 B 栈）里、且在 `robot_init()` 之后执行；已提前到 `main()`，`StartDefaultTask` 清空为 `osDelay(1)` |
+| USART6 调试口 | `HAL_UART_Transmit` 与 `vsnprintf` 的返回值都被丢弃，"没发出去"与"发出去是空"无法区分。定性结论：`"%.6f, %.6f\n"` 的字符集是 `0x30-0x39 / 0x2E / 0x2C / 0x20 / 0x0D / 0x0A`，**不含 0x00**；USB CDC 侧帧首固定 `0x11`——两条发送路径都产生不了连续 0x00，线上全 0x00 只能来自接线 / 极性 / 波特率失配。已给出 `0x55 0xAA` 图样自检法 |
+| 空闲态帧内容 | 云台失能时 `cmd_id = 0`、`yaw≈0`（连续角从 0 起）、`pitch≈0`（放平）、`free_data` 恒 0 → USB 帧 21 字节中 **16 字节是 0x00**，属正常现象而非故障 |
+
+#### 四、前馈链路（`modules/feedforward.c`）
+
+`feedforward` 已取代旧的 `feedback.c`（后者全工程无调用点），当前只有重力补偿一种模式。审查时输出恒为 0，**随后已按 `调参数据/smallYaw_horizen_torque1.csv` 标定并接通**（`horizon_torque = -0.23057`）。仍存在的问题：
+
+1. **仍在用目标角算重力矩**（`gimbal.c:24` 传 `-gimbal->data.smallPitch_angle`）——它是 `cmd.pitch` 换算来的**目标**，且零点是机械中位而非水平面。用目标角等价开环前馈：打杆瞬间前馈突跳、机械臂未动，多余力矩直接变成超调；
+2. **改到一半的痕迹**：`gimbal.c:21-22` 已经把实际姿态角算出来了 `float angle = IMU_data.filter_roll * GIMBAL_DEG_TO_RAD;`，**但下面那行没用它**，`angle` 是死变量（AC5 会报 #550-D）。显然是"换成实际角"改了一半；
+3. **命名与实际接线错位**：`smallYaw_ff` / `smallYaw_ff_id` 是 smallYaw 的名字，实际挂在 **`small_pitch_motor.pid_speed`** 上、输入是 smallPitch 角（函数已改名为 `gimbal_smallPitch_feedforward`，结构体成员名还没改）；
+4. **死区分支会丢掉前馈**（`pid.c:142-145`，`|error| <= dead` 时 `output = last_output`，`f_out` 不参与）→ 稳态（误差≈0）时重力补偿被冻结，而这正是它唯一有用的工况。当前 `dead` 全为 0 才未暴露。
+
+另：`feedforward_mode_e` 只有一个枚举值，`mode` 检查恒真；`feedforward_init()` 无 `malloc` / `idx` 越界检查。前馈无独立限幅，`horizon_torque` 直接受速度环 `maxout = 10 N·m` 约束。建议的正确形态见 §5.6.1。
+
+#### 五、本版改动清单
+
+| # | 项 | 位置 | 说明 |
+| --- | --- | --- | --- |
+| 1 | **USB 初始化时机** | `Core/Src/main.c:117` | 从 `StartDefaultTask`（512 B 栈）移到 `main()`，且在 `robot_init()` 之前 |
+| 2 | `StartDefaultTask` 清空 | `Core/Src/freertos.c:214-224` | 只留 `osDelay(1)`，不再承担外设初始化 |
+| 3 | **前馈接通并标定** | `gimbal.c:121,148` | `horizon_torque = -0.23057`（由 `调参数据/smallYaw_horizen_torque1.csv` 标定），挂 `small_pitch_motor.pid_speed.feedforward_f`；函数改名为 `gimbal_smallPitch_feedforward` |
+| 4 | small pitch 参数 | `gimbal.c:137-161` | 速度 `max_i 1.0 → 0.20`；位置 `kp 22 → 25`、`maxout 9 → 12`、`pid_mode i_separation → normal`；`feedback_alpha 0.0 → 0.4` |
+| 5 | big pitch 失能角 | `gimbal.c:259` | `5° → 3°` |
+| 6 | `Serial_Printf` 改有界 | `bsp/serial.c:79` | `vsprintf` → `vsnprintf`；但 `vsnprintf` 与 `HAL_UART_Transmit` 的**返回值仍未检查**，属半修，见 §3.16 三 |
+| 7 | `feedback` → `feedforward` | `modules/` | 删除 `feedback.c/.h`（无调用点），新增 `feedforward.c/.h` |
+| 8 | 审查报告 | `docs/`、`调参数据/` | 新增 `docs/视觉通信代码审查.md`、`调参数据/smallYaw_horizen_torque1.csv` |
+
+#### 六、遗留
+
+- 以上全部结论**未经上车验证**；
+- 前馈四项（§6.3#29~#32）、通信两处无界拷贝（§6.1#8/#9）、DM 的 P0/P1（§6.3#16/#24/#25/#26）均**只定位未修**；
+- USART6 调试口问题只完成定性，**尚未确认真实成因**（接线 / 极性 / 波特率三者之一）。
+
+---
+
 ## 4. 当前架构
 
 ### 4.1 分层与依赖方向
@@ -787,7 +859,7 @@ V2.1.1 的 86° 是在「90° 会顶结构限位」下留 4° 余量的保守值
 | --- | --- |
 | [Core/Src](Core/Src) | `main.c`（时钟/外设初始化）、`freertos.c`（任务创建与优先级）、`can.c`、`spi.c`、`tim.c`、`usart.c`、`dma.c`、`gpio.c` |
 | [bsp](bsp) | `bsp_can`（实例 + 接收回调分发）、`bsp_spi`（多实例带 CS）、`bsp_usb`（CDC 软开关）、`bsp_pwm`（多实例占空比）、`bsp_dwt`（微秒延时）、`serial`（DMA + IDLE 收发 + printf） |
-| [modules](modules) | 执行器（`DJI_motor` / `DM_motor`）、算法（`pid` / `feedback` / `matrix` / `kalman_filter` / `mahony`）、姿态（`BMI088` / `IMU`）、通信（`protocol` / `crc` / `vision`）、输入与守护（`remote` / `deamon`） |
+| [modules](modules) | 执行器（`DJI_motor` / `DM_motor`）、算法（`pid` / `feedforward` / `matrix` / `kalman_filter` / `mahony`）、姿态（`BMI088` / `IMU`）、通信（`protocol` / `crc` / `vision`）、输入与守护（`remote` / `deamon`） |
 | [application](application) | `cmd`（指令解析与模式）、`chassis`（逆解 + 四轮速度环）、`gimbal`（三轴位置环）、`shoot`（摩擦轮 + 拨盘） |
 | [RTOSTask/robotTask.c](RTOSTask/robotTask.c) | `robot_init()` 与全部任务体 |
 | [MDK-ARM](MDK-ARM) | Keil 工程 `Sentry-MDK.uvprojx` 与构建产物 |
@@ -1036,7 +1108,26 @@ output = p_out + i_out + d_out + f_out   → 限幅 → 输出滤波 → 死区�
 1. `kp/ki/kd` **隐含采样周期，未做 dt 归一化** —— 改变调用周期必须重新整定；
 2. `max_i` **只限 `i_out`，不限 `i_term` 的累积** —— 长时间饱和后 `i_term` 可能很大，退饱和会有明显滞后。
 
-**前馈为什么拆出去**：`f_kp × target` 这种「比例前馈」只对速度环勉强成立，对位置环、带重力的轴都不对。拆成 `feedback` 模块后，重力补偿 `cos(θ − φ)`、摩擦补偿 `±k_s` 各用各的模型，PID 专心做误差反馈。
+**前馈为什么拆出去**：`f_kp × target` 这种「比例前馈」只对速度环勉强成立，对位置环、带重力的轴都不对。拆成独立模块后，重力补偿 `cos(θ − φ)`、摩擦补偿 `±k_s` 各用各的模型，PID 专心做误差反馈。
+
+#### 5.6.1 `feedforward` 模块（V3.0.1 审查）
+
+旧 `modules/feedback.c` 全工程无调用点，实际接在 PID 上的是 `modules/feedforward.c`：
+
+```c
+float feedforward_gravity_calc(uint8_t id, float angle)   // angle: 相对水平面的实际俯仰角(rad)
+{
+  return feedforward[id]->gravity_config.horizon_torque * cosf(angle);
+}
+```
+
+**三条必须遵守的约定**（当前代码一条都没满足，见 §3.16 四）：
+
+1. **输入必须是实际姿态角**，不是目标角。`τ = m·g·L·cos(θ_实际)`，用目标角等于开环前馈，打杆瞬间会多给一份力矩；
+2. **`θ` 必须相对水平面**。若角度零点取自机械中位，必须加偏移 `cos(θ_实际 − θ_水平零点)`，否则补偿相位整体偏掉；
+3. **前馈必须独立于死区**。`pid.c` 的死区分支 `output = last_output` 会把 `f_out` 一起冻结，而稳态正是重力补偿唯一有用的工况。
+
+**当前接线**：唯一一条前馈挂在 `small_pitch_motor.pid_speed.feedforward_f`（`gimbal.c:148`），输出进入 `MITconfig.torque`，量纲 N·m 正确。`horizon_torque = -0.23057`（`gimbal.c:121`，由 `调参数据/smallYaw_horizen_torque1.csv` 标定），**前馈已实际生效**。标定方法：`horizon_torque` 置 0 使能 → pitch 停在水平读 `pidSpeed_output` 记 `τ_h` → 停在竖直读 `τ_v` → 若 `τ_v≈0` 则取 `τ_h`，否则还需 `bias` 项；符号由"位置环能否在水平位附近自稳"判定。**注意当前输入仍是目标角**，`gimbal.c:22` 算出的实际角 `angle` 未被使用（见 §6.3#30）。
 
 ### 5.7 通信协议
 
@@ -1191,10 +1282,10 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | 6 | 共享结构体无互斥 | `application/cmd.c` | `cmd_work()` 写、三机构读，无临界区；结构体整体一致性无保证 |
 | 7 | `serialTask` 中的调试打印仍在跑 | `RTOSTask/robotTask.c:219` | 每 5 ms 打印一次 `"%.6f, %.6f\n"`（V2.1.1 起为 big pitch 位置 / small pitch 转速），占用 UART6 与 CPU，正式版应条件编译 |
 | 8 | `bsp/_pylibs/` 混入版本库 | `bsp/_pylibs/` | pip 临时目录不应提交 |
-| 9 | `feedback` 模块已实现但从未接线 | `modules/feedback.c` | 全工程无 `feedback_calculate()` 调用点；PID 的 `f_out` 也无人写入，等价于前馈恒为 0 |
+| 9 | `feedback` 模块已废弃但文件仍在 | `modules/feedback.c` | 全工程无 `feedback_calculate()` 调用点，实际接线的是 `modules/feedforward.c`（见 §5.6.1）。建议删文件，避免误改 |
 | 10 | `bsp_dwt` 是死代码且实现有误 | `bsp/bsp_dwt.c:29-41` | 无任何调用点；`DWT_getData(uint32_t cnt_old)` 按值传参、内部赋值无效，除数用 `SystemCoreClock`（Hz）而非 MHz |
 | 11 | `crc8_getSum()` 内有越界调试写 | `modules/crc.c:63,70` | 全局 `uint8_t debug[4]`，每字节写 `debug[len]`，一旦以 `len > 4` 调用即越界。当前调用均为 `len = 4` 才未触发 |
-| 12 | USB 初始化晚于 `vision_init()` | `RTOSTask/robotTask.c:93` vs `Core/Src/freertos.c:206` | `vision` 在 `robot_init()` 注册回调，`MX_USB_DEVICE_Init()` 却在 `defaultTask` 里执行；调度器启动初期 `cmd_work()` 若先发帧，CDC 尚未就绪 |
+| 12 | **USB 初始化时机** | `Core/Src/main.c:117` vs `Core/Src/freertos.c:214` | 原先 `vision` 在 `robot_init()` 里注册回调、`MX_USB_DEVICE_Init()` 却在 `defaultTask`（512 B 栈）里执行，调度器启动初期 `cmd_work()` 若先发帧 CDC 尚未就绪 | ✅ **V3.0.1 已修**：移到 `main()`，且在 `robot_init()` 之前；`StartDefaultTask` 清空 |
 | 13 | `pid_calculate()` 在 `ki = 0` 时除零 | `modules/pid.c:131-134` | 积分限幅按 `max_i / ki` 计算，`ki = 0` 时得 `±inf`，浮点不报错但**限幅完全失效**。云台三轴位置环与多个速度环正好 `ki = 0` |
 | 14 | TIM10 加热 PWM 周期约 16 s | `Core/Src/tim.c:43-45` | `PSC = 42000`、`ARR = 65535`，168 MHz 定时器时钟下计数 4 kHz、周期约 16.4 s。作为热惯量系统的慢 PWM 可接受（避免频繁通断），但与 100 ms 的 PID 更新节拍相差两个数量级，建议确认是否有意为之 |
 | 15 | DM 反馈 torque 解析掩码 | `modules/DM_motor.c:170` | 已修为 `& 0x0FFF`（12 位）并按 `TMAX` 归一化，与 DM 帧格式一致 | ✅ V3.0.0 已修复 |
@@ -1211,6 +1302,11 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | 26 | **PVM 链路不通** | `modules/DM_motor.c:435-440,488-519` | 三个断点：`DM_Motor_mode()` 用错下标会 HardFault 且不更新本地 `control_mode`；`DM_motor_init()` 从不写 REG_CTRL_MODE；`pidWork` 发送循环不判模式，PVM 电机会收到 MIT 帧。详见 `docs/DM_motor代码审查.md` §五 |
 | 27 | **DM 反馈滤波在 CAN 中断里、位置与速度共用 alpha** | `modules/DM_motor.c:176-180` | 滤波写在 `DM_motor_canCallback()` 中，实际速率是 CAN 帧率（非 2 ms），`alpha` 必须按实测帧间隔设计；且位置反馈也一起被滤，等于往位置环里串滞后（big pitch `kd=0` 无阻尼可抵，振荡加剧）。建议拆成 `speed_alpha` 并挪到 2 ms 任务 |
 | 28 | 小陀螺转速是常量、无软启动 | `application/cmd.c:334,543` | `top_speed = top_rotate_speed`（固定 5 rad/s），不随摇杆变化；0→5 rad/s 是阶跃，切换瞬间四轮目标速度直接跳变。建议映射 ch2 或加一阶斜率限制 |
+| 29 | ~~前馈输出恒为 0（链路空转）~~ | `application/gimbal.c:121` | 审查时 `horizon_torque = 0` → `feedforward_gravity_calc()` 返回 `0 × cos ≡ 0`，通路通但前馈零贡献 | ✅ **V3.0.1 已标定**：`horizon_torque = -0.23057`（`smallYaw_horizen_torque1.csv`） |
+| 30 | **前馈用目标角算重力矩**（且实际角变量是死代码） | `application/gimbal.c:19-25` | ①`gimbal.c:24` 传的是 `-gimbal->data.smallPitch_angle`，即 `cmd.pitch` 换算的**目标**角，零点是机械中位而非水平面 —— 等价开环前馈，打杆瞬间前馈突跳而机械臂未动，多余力矩直接变超调；②`gimbal.c:22` 已算出实际角 `float angle = IMU_data.filter_roll * DEG2RAD;` 却**没被使用**，是死变量（AC5 #550-D 警告）。应把 `:24` 改成 `feedforward_gravity_calc(id, angle)` 并补水平零点偏移 | ❌ 未修复（改到一半） |
+| 31 | **前馈命名与实际接线错位** | `application/gimbal.c:12-24,148` | 函数已改名 `gimbal_smallPitch_feedforward`，但结构体成员 `smallYaw_ff` / `smallYaw_ff_id` 仍是 smallYaw 的名字；实际挂 `small_pitch_motor.pid_speed.feedforward_f`、输入 smallPitch 角。按名字调必然调错轴 | ⚠️ 部分修复（函数名已改） |
+| 32 | **死区分支把前馈一起冻结** | `modules/pid.c:142-145` | `\|error\| <= dead` 时 `output = last_output`，`f_out` 不参与求和 → 稳态（误差≈0）时重力补偿被冻成历史值，而这正是它唯一有用的工况。当前 `dead` 全 0（仅 `error` 恰为 0 时触发）才未暴露 | ❌ 未修复 |
+| 33 | `feedforward` 模式检查恒真、初始化无保护 | `modules/feedforward.c:16,34` | `feedforward_mode_e` 只有一个枚举值，`mode != feedforward_mode_gravity` 永不成立，等于没有模式保护；`feedforward_init()` 未判 `malloc` 返回值、`idx++` 无 `FEEDFORWARD_CNT(4)` 越界保护 | ❌ 未修复 |
 
 ### 6.4 与旧版说明文档的差异
 
@@ -1251,8 +1347,8 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | DM yaw | 速度 | **1.1** | **0.005** | 0 | **0.1** | **8.0** | 2 ms |
 | DM yaw | 位置 | **14.0** | 0 | **80.0** | 0 | 10.0 | 2 ms |
 | DM big pitch | **PVM** | — | — | — | — | — | 2 ms |
-| DM small pitch | 速度 | 1.0 | 0.01 | 0 | 1.0 | 10.0 | 2 ms |
-| DM small pitch | 位置 | 22.0 | 0 | 0 | 2.0 | 9.0 | 2 ms |
+| DM small pitch | 速度 | **1.0** | 0.01 | 0 | **0.20** | 10.0 | 2 ms |
+| DM small pitch | 位置 | **25.0** | 0 | 0 | 2.0 | **12.0** | 2 ms |
 | 底盘跟随 | 位置 | **8.0** | 0 | 0 | 1.0 | **5.0** | 4 ms |
 | IMU 加热 | 位置 | 0.05 | 0 | 0 | 0.88 | 1.2 | ~100 ms |
 
@@ -1263,6 +1359,8 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 > V2.1.1 → V2.1.2：big pitch 位置 `kp 6.0 → 16.0`、`maxout 3.0 → 5.0`；速度 `ki 0.05 → 0.02`、`max_i 4.0 → 1.5`；温控 `kp 0.10 → 0.05`、`maxout 0.9 → 1.2`。
 >
 > V2.1.2 → V3.0.0：yaw 位置 `10/0/400 → 14/0/80`、速度 `0.5/0.05/0.5/10 → 1.1/0.005/0.1/8`；底盘速度 `kp 400 → 350`；跟随环 `0.1/10 → 8.0/5.0`；big pitch 改 PVM。
+>
+> **V3.0.0 → V3.0.1：无 PID 参数改动。** 本批次只做审查；但上表 small pitch 两行已按当前代码 `gimbal.c:136-157` 校正（原表记的 `1.0 / max_i 1.0` 与 `22.0 / maxout 9.0` 是过期值）。
 
 ### 7.3 `cmd` 限幅与阈值（`application/cmd.c:557-613`）
 
@@ -1287,6 +1385,18 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | 小 yaw 机械中位 `small_yaw_init` | 0 | deg |
 | pitch 机械中位 `pitch_init` | 0 | deg |
 
+### 7.4 前馈参数（`application/gimbal.c:112-119,144`）
+
+| 项 | 当前值 | 说明 |
+| --- | --- | --- |
+| `horizon_torque`（水平力矩） | **-0.23057** | 由 `调参数据/smallYaw_horizen_torque1.csv` 标定，前馈已生效（§6.3#29） |
+| 挂载对象 | `small_pitch_motor.pid_speed.feedforward_f` | 输出进入 `MITconfig.torque`，单位 N·m |
+| 输入角度 | `-gimbal->data.smallPitch_angle` | **目标角**，应改为 `gimbal.c:22` 已算出的实际角（§6.3#30） |
+| 前馈模式 | `feedforward_mode_gravity` | 目前仅重力补偿一种；公式 `τ = horizon_torque · cos(θ)` |
+| 建议 `max_torque` | `1.2 × horizon_torque`，且 `<` 速度环 `maxout`(10.0) | 前馈目前无独立限幅（§6.3#32 关联） |
+
+> 标定步骤见 §5.6.1。注意 `horizon_torque` 是**力矩**（N·m），不是占空比或电压；DM 电机 `TMAX = 10 N·m`，超过会被 `DM_motor_sendMIT()` 整帧拒发。
+
 ---
 
 ## 8. 里程碑与下一步
@@ -1306,28 +1416,33 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 - ✅ 底盘解算方向、轮径（72 mm）、姿态角符号修正（V3.0.0）
 - ✅ 云台三轴 DM 电机独立 ID、迁至 CAN2、MIT 帧参数按实测重设（V2.1.1）
 - ✅ IMU 校准门禁恢复，yaw 修正量不再取上电瞬间值（V2.1.1）
-- ✅ PID 模式位化、前馈独立成 `feedback` 模块
+- ✅ PID 模式位化、前馈独立成模块（`feedforward`，V3.0.1 起替代废弃的 `feedback`）
 - ✅ 观测通道按验证对象切换：底盘双列 CSV（V2.1.0）→ 云台双列 CSV（V2.1.1）
+- ✅ **yaw 振荡定量定案**（V3.0.1 数据分析）：1.75 Hz 极限环（`yaw1`）与 3.1 Hz 余振（`yaw2`）均为**回路模态**（频率 ∝ `kp`），与机械谐振无关；速度反馈加低通的相位代价已算清（α=0.8 在 3.1 Hz 只衰减 0.13 dB，却吃掉 −9.9° 相位）
+- ✅ **四路代码审查完成**（V3.0.1）：DM/PVM 链路的三个断点、视觉通信的两处无界拷贝、USART6 调试口"全 0x00"的定性、前馈的四个问题 —— 均已在 §6 建档
+- ✅ USB 初始化时机修复：`MX_USB_DEVICE_Init()` 移到 `main()`（V3.0.1）
 
 ### 8.2 下一阶段（建议顺序）
 
 1. **big pitch PVM 收尾** —— 先把 §6.3#16（空指针）、#24（单轴失败全轴停发）、#25（NaN/负值）修掉，再按 `docs/DM_motor代码审查.md` §5.6 的排查顺序接模式写入、本地状态同步与 `pidWork` 模式判断；若 PVM 调不顺，退回 MIT + MCU 闭环；
 2. **yaw 余振阻尼** —— 3.1 Hz 余振 ζ≈0.01，先把速度环 `kp` 提到 1.6（内环 ≈3.6 Hz）、位置环收到 10~12，再按 `.analysis_yaw/` 的方法补阶跃/频响记录；
-3. **把前馈接上** —— `feedback` 模块与 `f_out` 通路都空着（§6.3#9），pitch 的重力补偿是目前最明显的性能缺口；
-4. **发射机构单发与射频控制** —— 补 `workFlag == 4`，修连发不下发摩擦轮（§6.1#6），并给连发加最小间隔；
-5. **加固通信层** —— 补 `data_len` 校验（§6.1#8）与删除 `vision.c` 的冗余 40 字节缓冲（§6.1#9），这两处直接对上位机的输入做无界 `memcpy`；
-6. **视觉闭环联调** —— 视觉分支的位语义相反（§6.1#11）与开火分支不可达（§6.1#10）要先修；
-7. **提交 V3.0.0** —— V2.1.2 与 V3.0.0 的改动都还在工作区，建议先提交再开下一轮，避免两批整定混在同一份 diff 里；
-8. **同步更新根目录 `README.md`** —— 按 §6.4 的差异表逐条修正，或直接用本文替换其中的架构章节；
-9. **补齐飞书文档对应内容** —— 见文首说明。
+3. **收尾前馈** —— `horizon_torque` 已标定为 `-0.23057` 并接通，剩下的正是最要紧一步：把 `gimbal.c:24` 的输入从目标角换成 `gimbal.c:22` 已算好的实际角 `angle`（并保留水平零点偏移），再按 §6.3#32 改 `pid.c` 的死区分支让 `f_out` 永不被冻结；改完**必须重新标定 `horizon_torque`**（§5.6.1 步骤）；
+4. **USART6 调试口定位** —— 先烧 `0x55 / 0xAA` 图样自检（§3.16 三），把"接线 / 极性 / 波特率"三者区分开；再决定是修硬件还是把调试口迁到空闲的 USART1（PA9/PA10，全工程未占用）；
+5. **发射机构单发与射频控制** —— 补 `workFlag == 4`，修连发不下发摩擦轮（§6.1#6），并给连发加最小间隔；
+6. **加固通信层** —— 补 `data_len` 校验（§6.1#8）与删除 `vision.c` 的冗余 40 字节缓冲（§6.1#9），这两处直接对上位机的输入做无界 `memcpy`；
+7. **视觉闭环联调** —— 视觉分支的位语义相反（§6.1#11）与开火分支不可达（§6.1#10）要先修；
+8. **提交 V3.0.1** —— V3.0.0 已提交为 `37df4da`；V3.0.1 的审查改动（前馈模块替换 `feedback`、两份审查报告、三份调参分析、README 3.16 节）建议单独一次提交，与已上车验证的 V3.0.0 分开；
+9. **同步更新根目录 `README.md`** —— 按 §6.4 的差异表逐条修正，或直接用本文替换其中的架构章节；
+10. **补齐飞书文档对应内容** —— 见文首说明。
 
 ---
 
 ## 附录 A · 提交记录
 
 ```
-（未提交）  2026-11-29  V3.0.0（v30.0）云台 yaw / 小陀螺 / 底盘跟随上车验证；键鼠控制实装（位移 / 小陀螺 / 抬头低头）
-（未提交）  2026-11-20  V2.1.2 云台 big pitch 参数调整：kp 6→16、maxout 3→5、抬头角 86°→88°
+（未提交）  2026-12-07  V3.0.1（v301）审查批次：三份调参数据定案（yaw1 1.75 Hz 极限环 / yaw2 3.1 Hz 余振 / 速度反馈 α 相位代价）+ DM·PVM、视觉通信、USART6 调试口、前馈四路代码审查；USB 初始化提前到 main()
+37df4da  2026-11-29  V3.0.0（v30.0）云台 yaw / 小陀螺 / 底盘跟随上车验证；键鼠控制实装（位移 / 小陀螺 / 抬头低头）
+         ↳ 含 2026-11-20  V2.1.2 云台 big pitch 参数调整：kp 6→16、maxout 3→5、抬头角 86°→88°
 c8ad9ab  2026-11-19  V2.1.1 已验证云台 pitch
 1343ab3  2026-11-16  V2.1.0 底盘与发射机构上车验证，修复若干缺陷
 fb3960b  2026-11-09  V2.0.0 新增云台及发射机构，待验证

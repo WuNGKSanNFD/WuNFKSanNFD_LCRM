@@ -1,4 +1,4 @@
-﻿/**
+/**
   * @file        pid.h
   * @brief       通用位置式 PID 控制器：单实例结构体 + 模式位可裁剪的积分/微分优化算法
   * @note        纯计算函数无全局状态，可在任意任务/中断调用，但同一 pid_instance_s 不可并发调用
@@ -14,6 +14,8 @@
 #include <string.h>
 
 /***************结构体声明*******************/
+
+typedef float (*pid_feedforward_f)(void);
 
 /**
  * @brief PID模式选择（位掩码，可按位或组合后赋给 pid_instance_s::pid_mode）
@@ -55,6 +57,9 @@ typedef struct
   float dead;//死区阈值（判 |error|），单位同误差；|error| > dead 才刷新 output，否则保持上轮值
   
   pid_mode_e pid_mode;//PID模式，必填；写 0 会在 pid_calculate() 中直接返回 pid_error
+  
+  //前馈接口
+  pid_feedforward_f feedforward_f;
   
   //积分分离参数
   float epsilon;//积分分离阈值，单位同误差（位置环 rad/速度环 rpm）；|error| > epsilon 时清零 i_term，=0 等价纯 P

@@ -92,4 +92,5 @@ sentry-mdk\main.o: ../application/cmd.h
 sentry-mdk\main.o: ../application/chassis.h
 sentry-mdk\main.o: ../application/gimbal.h
 sentry-mdk\main.o: ../application/cmd.h
+sentry-mdk\main.o: ../modules/feedforward.h
 sentry-mdk\main.o: ../application/shoot.h

@@ -11,6 +11,7 @@
 #include "IMU.h"
 #include "DJI_motor.h"
 #include "DM_motor.h"
+#include "feedforward.h"
 
 /***************************宏*****************************/
 #define GIMBAL_DISABLE_RANGE    1.0f                    //可失能角度判定范围 rad

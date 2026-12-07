@@ -77,4 +77,5 @@ sentry-mdk\shoot.o: ../modules/crc.h
 sentry-mdk\shoot.o: ..\application\chassis.h
 sentry-mdk\shoot.o: ..\application\cmd.h
 sentry-mdk\shoot.o: ..\application\gimbal.h
+sentry-mdk\shoot.o: ../modules/feedforward.h
 sentry-mdk\shoot.o: ..\application\shoot.h

@@ -77,4 +77,5 @@ sentry-mdk\chassis.o: ../modules/crc.h
 sentry-mdk\chassis.o: ..\application\chassis.h
 sentry-mdk\chassis.o: ..\application\gimbal.h
 sentry-mdk\chassis.o: ..\application\cmd.h
+sentry-mdk\chassis.o: ../modules/feedforward.h
 sentry-mdk\chassis.o: ..\application\shoot.h

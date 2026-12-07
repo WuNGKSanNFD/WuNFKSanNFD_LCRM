@@ -57,7 +57,7 @@ void robot_init(void)
     .filter_type = IMU_filter_mahony,
     //Mahony参数（filter_type 为 IMU_filter_mahony 时使用）
     .mahony = {
-      .kp = 1.0f,//重力修正比例增益
+      .kp = 1.1f,//重力修正比例增益
       .ki = 0.0f,//零偏积分增益（0=关闭）
       .dt = 0.00100f,//更新周期，与IMU控制周期一致
     },
@@ -210,7 +210,7 @@ void serialTask(void *argument)
 //  DJI_motor_rxData_s chassis_3;
 //  DJI_motor_rxData_s chassis_4;
     DM_motor_rxData_s yaw;
-    DM_motor_rxData_s big_pitch;
+//    DM_motor_rxData_s big_pitch;
     DM_motor_rxData_s small_pitch;
   
     
@@ -230,18 +230,23 @@ void serialTask(void *argument)
 //    Serial_Printf(&huart6,"%.6f,%.6f\n",chassis_2.speed, chassis.chassis_speed[1]);
 
     //云台
-    DM_motor_getData(0x1, &yaw);
-    DM_motor_getData(0x2, &big_pitch);
-    DM_motor_getData(0x3, &small_pitch);
     IMU_data_s IMU = IMU_getData();
+    DM_motor_getData(0x1, &yaw);
+//    DM_motor_getData(0x2, &big_pitch);
+    
     cmd_gimbalCMD_s gimbal = cmd_gimbalGetCMD();
+    DM_motor_getData(0x3, &small_pitch);
+    Serial_Printf(&huart6,"%.6f, %.6f\n", IMU.filter_roll, gimbal.pitch);
+ 
+//    
+//    
 //    Serial_Printf(&huart6,"%.6f, %.6f, %.6f, %.6f\n",IMU.filter_yaw, gimbal.small_yaw, IMU.gyro_z, yaw.speed);
 //    Serial_Printf(&huart6,"%.6f\n",big_pitch.speed);
 //    float aphla = 0.9f;
 //    static float last_filter = 0;
 //    float filter = big_pitch.speed * (1.0f - aphla) + last_filter * aphla;
 //    last_filter = filter;
-    Serial_Printf(&huart6,"%.6f\n", yaw.speed);
+//    Serial_Printf(&huart6,"%.6f\n", yaw.speed);
     osDelay(2);
   }
 }

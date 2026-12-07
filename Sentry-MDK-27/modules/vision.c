@@ -1,4 +1,4 @@
-﻿#include "vision.h"
+#include "vision.h"
 
 /*******************************私有变量及函数**********************************/
 typedef struct
@@ -45,7 +45,7 @@ static void vision_usbCallback(uint8_t *data,uint32_t len)
 //离线处理
 static void vision_deamonCallback(void *id)
 {
-  vision_instance->workFlag = 0;
+  vision_instance->workFlag = 1;
 }
 
 /*******************************外部调用**********************************/

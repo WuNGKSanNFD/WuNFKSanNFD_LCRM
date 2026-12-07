@@ -1331,16 +1331,6 @@
               <FilePath>..\modules\vision.h</FilePath>
             </File>
             <File>
-              <FileName>feedback.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\modules\feedback.h</FilePath>
-            </File>
-            <File>
-              <FileName>feedback.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\modules\feedback.c</FilePath>
-            </File>
-            <File>
               <FileName>buzzer.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\modules\buzzer.c</FilePath>
@@ -1349,6 +1339,16 @@
               <FileName>buzzer.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\modules\buzzer.h</FilePath>
+            </File>
+            <File>
+              <FileName>feedforward.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\modules\feedforward.c</FilePath>
+            </File>
+            <File>
+              <FileName>feedforward.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\modules\feedforward.h</FilePath>
             </File>
           </Files>
         </Group>
