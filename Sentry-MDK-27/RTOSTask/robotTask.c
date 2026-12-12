@@ -213,6 +213,8 @@ void serialTask(void *argument)
 //    DM_motor_rxData_s big_pitch;
     DM_motor_rxData_s small_pitch;
   
+  DJI_motor_motorID_s fril_l_ID = {DJI_M3508,0x03,&hcan2};
+  DJI_motor_motorID_s fril_r_ID = {DJI_M3508,0x04,&hcan2};
     
   for(;;)
   { 
@@ -236,7 +238,7 @@ void serialTask(void *argument)
     
     cmd_gimbalCMD_s gimbal = cmd_gimbalGetCMD();
     DM_motor_getData(0x3, &small_pitch);
-    Serial_Printf(&huart6,"%.6f, %.6f\n", IMU.filter_roll, gimbal.pitch);
+//    Serial_Printf(&huart6,"%.6f, %.6f\n", IMU.filter_roll, gimbal.pitch);
  
 //    
 //    
@@ -247,6 +249,13 @@ void serialTask(void *argument)
 //    float filter = big_pitch.speed * (1.0f - aphla) + last_filter * aphla;
 //    last_filter = filter;
 //    Serial_Printf(&huart6,"%.6f\n", yaw.speed);
+
+    cmd_shootCMD_s shoot = cmd_shootGetCMD();
+    DJI_motor_rxData_s fril_l;
+    DJI_motor_rxData_s fril_r;
+    DJI_motor_getData(fril_l_ID,&fril_l);
+    DJI_motor_getData(fril_r_ID,&fril_r);
+    Serial_Printf(&huart6,"%.6f, %.6f, %.6f\n", fril_l.speed, fril_r.speed, shoot.fric_speed);
     osDelay(2);
   }
 }

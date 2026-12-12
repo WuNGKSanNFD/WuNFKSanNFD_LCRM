@@ -58,6 +58,7 @@
 "sentry-mdk\chassis.o"
 "sentry-mdk\gimbal.o"
 "sentry-mdk\shoot.o"
+"sentry-mdk\message_center.o"
 "sentry-mdk\croutine.o"
 "sentry-mdk\event_groups.o"
 "sentry-mdk\list.o"

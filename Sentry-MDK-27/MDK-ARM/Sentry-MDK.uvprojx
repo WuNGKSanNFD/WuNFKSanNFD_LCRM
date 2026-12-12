@@ -1395,6 +1395,16 @@
               <FileType>5</FileType>
               <FilePath>..\application\shoot.h</FilePath>
             </File>
+            <File>
+              <FileName>message_center.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\message_center.c</FilePath>
+            </File>
+            <File>
+              <FileName>message_center.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\application\message_center.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

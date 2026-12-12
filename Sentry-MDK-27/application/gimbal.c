@@ -18,10 +18,15 @@ gimbal_instance_s *gimbal = NULL;
 
 float gimbal_smallPitch_feedforward(void)
 {
-  IMU_data_s IMU_data = IMU_getData();
-  float angle = IMU_data.filter_roll * GIMBAL_DEG_TO_RAD;
-  
-  float output = feedforward_gravity_calc(gimbal->smallYaw_ff_id, -gimbal->data.smallPitch_angle);
+//  
+//  IMU_data_s IMU_data = IMU_getData();
+//  float angle = IMU_data.filter_roll * GIMBAL_DEG_TO_RAD;
+//  
+//  float output = feedforward_gravity_calc(gimbal->smallYaw_ff_id, -gimbal->data.smallPitch_angle);
+
+  static float last_angle = 0;
+  float output = -4.0f * (gimbal->data.smallPitch_angle - last_angle);
+  last_angle = gimbal->data.smallPitch_angle;
   return output;
 }
 
@@ -134,18 +139,18 @@ void gimbal_init(void)
     .PMAX         = 3.1415926f,
     .VMAX         = 30.0f,
     .TMAX         = 10.0f,
-    .feedback_alpha= 0.4f,
+    .feedback_alpha= 0.0f,
     
     //速度环：小陀螺用
     .pid_speed = {
-      .kp     = 1.0f,//1.1
+      .kp     = 1.1f,//1.1
       .ki     = 0.01f,//0.01
       .kd     = 0,
-      .max_i  = 0.20f,      //积分限幅
+      .max_i  = 0.18f,      //积分限幅
       .maxout = 10.0f,     //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
-      .feedforward_f = gimbal_smallPitch_feedforward,
+      .feedforward_f = NULL,
     },
     
     //位置环：底盘反扭/跟随用
@@ -157,7 +162,7 @@ void gimbal_init(void)
       .maxout = 12.0f,    //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
-      .feedforward_f = NULL,
+      .feedforward_f = gimbal_smallPitch_feedforward,
     },
   };
   

@@ -33,10 +33,10 @@ void shoot_init(void)
     
     //速度环
     .pid_speed = {
-      .kp     = 60.0f,
+      .kp     = 200.0f,
       .ki     = 0.1f,
       .kd     = 0,
-      .max_i  = 500.0f,   //积分限幅
+      .max_i  = 120.0f,   //积分限幅
       .maxout = 8000.0f,   //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
