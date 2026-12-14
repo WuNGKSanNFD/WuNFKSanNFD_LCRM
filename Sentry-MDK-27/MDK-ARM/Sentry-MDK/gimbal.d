@@ -79,3 +79,4 @@ sentry-mdk\gimbal.o: ..\application\cmd.h
 sentry-mdk\gimbal.o: ..\application\gimbal.h
 sentry-mdk\gimbal.o: ..\application\shoot.h
 sentry-mdk\gimbal.o: ../modules/feedforward.h
+sentry-mdk\gimbal.o: ..\application\message_center.h

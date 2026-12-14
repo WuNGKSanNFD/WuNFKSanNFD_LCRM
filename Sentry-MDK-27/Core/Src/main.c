@@ -111,6 +111,7 @@ int main(void)
   MX_SPI1_Init();
   MX_TIM10_Init();
   MX_TIM4_Init();
+  MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
   
   /* init code for USB_DEVICE */

@@ -8,9 +8,9 @@
 | 主控 | STM32F407IGHx，HSE 12 MHz → PLL → **SYSCLK 168 MHz**（APB1 42 MHz / APB2 84 MHz） |
 | 软件栈 | STM32Cube FW_F4 V1.28.3 + FreeRTOS（CMSIS-RTOS2，heap_4，1000 Hz tick，堆 20 000 B） |
 | 工具链 | ARMCC V5.06 update 5（AC5），CMSIS 6.2.0 / DFP 3.1.1 |
-| 当前版本 | **V3.0.2**（2026-12-12，**联调批次**：新增 `application/message_center` 统一数据出口；small pitch 前馈由「重力补偿」改为「目标角差分」，并从速度环挪到位置环；摩擦轮 `kp 60→200 / max_i 500→120`；`serialTask` 改为观测左右摩擦轮转速；**未上车验证**） |
-| 上一版本 | **V3.0.1**（2026-12-07，审查批次：三份调参数据定案 + DM/PVM、视觉通信、USART6 调试口、前馈四路代码审查；USB 初始化提前到 `main()`） |
-| 再上一版 | **V3.0.0**（2026-11-29，云台 **yaw** / **小陀螺** / **底盘跟随** 三项上车验证通过；**键鼠控制**实装：WASD 位移、鼠标云台、Q 抬头低头、Shift 小陀螺） |
+| 当前版本 | **V3.0.3**（2026-12-14，**联调批次 2**：`message_center` 全面接入（19 处）；视觉改走 **USART1** 并补齐收发链路；`vision`/`serial` 8 处内存与状态机修复；前馈改回重力补偿；`CMD_CHASSIS_FOLLOWING` 打开；新增上位机示例脚本；**未上车验证**） |
+| 上一版本 | **V3.0.2**（2026-12-12，联调批次：新增 `application/message_center`；small pitch 前馈改型；摩擦轮 `kp 60→200`） |
+| 再上一版 | **V3.0.1**（2026-12-07，审查批次：三份调参数据定案 + DM/PVM、视觉通信、USART6 调试口、前馈四路代码审查；USB 初始化提前到 `main()`） |
 | 最近构建 | Code 58 396 B / RO-data 4 128 B / RW-data 656 B / ZI-data 93 856 B，0 error 0 warning，构建 6 s（**2026-11-29 18:05 全量重建，对应 V3.0.0**；V3.0.1 改动后未做全量重建记录） |
 
 **文档说明**
@@ -92,6 +92,7 @@ V2.1.1 已提交为 `c8ad9ab`（2026-11-19），V2.1.2 与 V3.0.0 已随 `37df4d
 | 2026-11-29 | `37df4da` | **V3.0.0**（记为 v30.0） | 云台 yaw / 小陀螺 / 底盘跟随上车验证；键鼠控制实装（位移 / 小陀螺 / 抬头低头） |
 | 2026-11-30 ~ 12-07 | 工作区（未提交） | **V3.0.1**（记为 v301，审查批次） | 三份调参数据定案（yaw1 / yaw2 / 速度反馈 α）+ DM·PVM / 视觉通信 / USART6 调试口 / 前馈四路代码审查；USB 初始化提前到 `main()`；**未上车** |
 | 2026-12-08 ~ 12-12 | 工作区（未提交） | **V3.0.2**（记为 v302，联调批次） | 新增 `message_center` 统一数据出口；small pitch 前馈改型（重力→目标角差分、速度环→位置环）；摩擦轮 `kp 60→200`；**未上车** |
+| 2026-12-12 ~ 12-14 | 工作区（未提交） | **V3.0.3**（记为 v303，联调批次 2） | `message_center` 接入 19 处；视觉改走 USART1；vision/serial 8 处修复；前馈改回重力补偿；跟随默认打开；上位机示例脚本 |
 
 > 版本号在 11-02 之后重新起算（`V1.1.0` → `V2.0.0`），与 10-31 的「V2.0」不是同一条编号序列 —— 前者指工程重构批次，后者指整车功能版本，记录时需区分。
 >
@@ -857,7 +858,8 @@ void* MC_getData(MC_dataType_e type);      // 13 个类型，见 MC_dataType_e
 
 - 各分支用**独立 `static` 缓冲**，返回指针在下一次同类型调用前有效；
 - 未判 `*_getData()` 返回值：电机未注册 / 遥控离线时返回的是**全 0 的旧缓冲**，调用方拿不到有效性信息；
-- **当前全工程无调用点**，属预留模块；`message_center.h` 里也还没有 `MC_getData` 原型（C99 下被外部调用会报隐式声明）。
+- **已接入**：`cmd.c` 8 处、`gimbal.c` 4 处、`shoot.c` 2 处、`RTOSTask/robotTask.c` 5 处，合计 19 处；application 层与 `serialTask` 都不再直接调用 `DJI_motor_getData` / `DM_motor_getData` / `IMU_getData` / `remote_getData` / `vision_getData`；
+- `MC_remote` 在遥控离线时返回 `NULL`（其余分支恒返回缓冲），调用方必须先判空；
 
 #### 二、small pitch 前馈改型：重力补偿 → 目标角差分
 
@@ -890,9 +892,9 @@ return output;
 | --- | --- | --- | --- |
 | 摩擦轮速度环 `kp` | 60 | **200** | `shoot.c:36` |
 | 摩擦轮速度环 `max_i` | 500 | **120** | `shoot.c:39` |
-| `serialTask` 打印 | `IMU.filter_roll, gimbal.pitch` | **左右摩擦轮实测转速 + 目标转速** | `robotTask.c:252-256` |
+| `serialTask` 打印 | `IMU.filter_roll, gimbal.pitch` | **左右摩擦轮实测转速 + 目标转速** | `robotTask.c:251-254` |
 
-打印改到摩擦轮，说明本轮的验证对象是发射机构；云台 pitch 的调试打印已注释。
+打印改到摩擦轮，说明本轮的验证对象是发射机构；云台 pitch 的调试打印已注释，其他历史调试分支也按原样保留为注释脚手架。
 
 #### 四、构建
 
@@ -900,10 +902,92 @@ return output;
 
 #### 五、遗留
 
-- `message_center` 无调用点、无原型、返回 `void*` 无类型安全，且 ID/CAN 是各模块注册值的**硬编码副本**，改接线必须同步改这里；
+- `message_center` 在 V3.0.2 时接入 14 处（`cmd` 8 / `gimbal` 4 / `shoot` 2），`serialTask` 的 5 处在 V3.0.3 补上，合计 19 处；返回 `void*` 无类型安全，且 ID/CAN 是各模块注册值的**硬编码副本**，改接线必须同步改这里；
 - 前馈的新旧两版都没有独立限幅，直接受位置环 `maxout = 12 N·m` 约束；
 - 摩擦轮 `kp` 翻了三倍多，与 `max_i` 的下调是反向的（更硬的比例 + 更小的积分），需要上车确认是否会引起转速超调；
 - 以上改动**均未上车验证**。
+
+---
+
+### 3.18 2026-12-12 ~ 12-14 · V3.0.3：message_center 接入 + 视觉改串口 + vision/serial 修复
+
+> **本版性质**：把两块半成品收口 —— 统一数据出口真正接进业务代码、视觉链路从 USB 切到 USART1 并把收发打通；同时修掉 vision/serial 里会导致越界和死机的 8 处问题。
+
+#### 一、message_center 全面接入（19 处）
+
+| 文件 | 处数 | 替换的调用 |
+| --- | --- | --- |
+| `application/cmd.c` | 8 | `DM_motor_getData` ×4、`vision_getData`、`IMU_getData` ×2、`remote_getData` |
+| `application/gimbal.c` | 4 | `DM_motor_getData` ×3、`IMU_getData` |
+| `application/shoot.c` | 2 | `DJI_motor_getData` ×2 |
+| `RTOSTask/robotTask.c` | 5 | `IMU_getData`、`DM_motor_getData` ×2、`DJI_motor_getData` ×2 |
+
+- `MC_remote` 离线时返回 `NULL`（`message_center.c` 改了 2 行），`cmd_work()` 对应改成先判空再拷贝，语义与改前一致；
+- `serialTask` 的 `fril_l_ID` / `fril_r_ID` 两个结构体因改用 `MC_getData` 变成无用变量，已删除；注释脚手架全部保留；
+- 至此 `application/` 与 `RTOSTask/` 下除 `message_center.c` 自己外，不再直接调用 `DJI_motor_getData` / `DM_motor_getData` / `IMU_getData` / `remote_getData` / `vision_getData`。
+
+#### 二、视觉从 USB 改走 USART1
+
+`VISION_USING_USB` 保持注释（`vision.h:17`），编译的是串口分支：
+
+| 项 | 值 |
+| --- | --- |
+| 串口 | **USART1**，PA9=TX / PB7=RX，AF7，115200 8N1 |
+| 中断 | `USART1_IRQHandler`，优先级 5 |
+| 接收 | `rx_DLC = 30`，`Serial_receive(&huart1)` 在 `vision_init()` 启动 |
+| 帧长 | 上位机→本板 **29 B**（data_len=20，5 float） / 本板→上位机 **21 B**（data_len=12，3 float） |
+
+配套：`usart.c` 新增 `MX_USART1_UART_Init()` 与 MspInit、`main.c:114` 调用、`stm32f4xx_it.c` 新增 `USART1_IRQHandler`、`.ioc` 重新生成（`Mcu.IP10=USART1`）。**USB CDC 通路整体闲置**（`usb_init` 不再被调用）。
+
+#### 三、vision / serial 的 8 处修复
+
+| # | 位置 | 问题 | 修法 |
+| --- | --- | --- | --- |
+| 1 | `vision.c` | `uint8_t a[40]; memcpy(a,data,len);` —— USB 单包最大 64 B，**无条件溢出 24 字节**，且 `a` 无人读 | 整段删除 |
+| 2 | `vision.c` | 解包前无长度校验，`data_len` 取自线上字节、最大 65535 → `protocol_rx`（40 B）越界写，map 里紧邻 `tx_array` | 两个分支都加：`len>=9`、`data_len<=30`、`data_len+9<=len` |
+| 3 | `vision.c` | `Serial_init()` 只注册，**从未调用 `Serial_receive(&huart1)`** → 永远收不到数据 | 补 `Serial_receive(&huart1)` |
+| 4 | `serial.c` | `Serial_receive` 无条件解引用 `huart->hdmarx`，而 **USART1 没配 DMA** → 启动接收即 HardFault | 有 DMA 走 `ReceiveToIdle_DMA`，没有退回 `HAL_UARTEx_ReceiveToIdle_IT` |
+| 5 | `serial.c` | `Serial_Printf` 丢弃 `vsnprintf` 返回值，失败时 `String` 未初始化 → `strlen` 扫栈 | 按返回值发送，`<=0` 直接返回，超长截断 |
+| 6 | `serial.c` | `Serial_getRxdata` 找不到实例时退化成读第 0 个实例 | 加 `findFlag` 判断 |
+| 7 | `serial.c` | `Serial_init` 无 NULL / malloc / 槽位越界保护（表只有 4 个） | 三处都加 |
+| 8 | `vision.c` | `malloc` 未判空；`vision_sendData/getData/start/stop` 未判 `vision_instance`；串口模式下 `usb_start/stop` 会解引用空的 `usb_instance` | 全部判空，`usb_*` 用 `#ifdef VISION_USING_USB` 包住 |
+
+另外 `Serial_sendString` / `Serial_sendData` 的 NULL 与 0 长度保护、回调里 `moduleCallback` 的判空也一并补上。
+
+#### 四、控制侧变更
+
+| 项 | V3.0.2 | **V3.0.3** | 位置 |
+| --- | --- | --- | --- |
+| 底盘跟随默认 | 关闭 | **打开**（`CMD_CHASSIS_FOLLOWING` 取消注释） | `cmd.h:31` |
+| 前馈模型 | 目标角差分 `-4.0×Δθ` | **改回重力补偿** `horizon_torque·cos(θ)` | `gimbal.c:20-32` |
+| 前馈挂载点 | 速度环 | **位置环**（`pid_position.feedforward_f`） | `gimbal.c:166` |
+| 前馈输入 | 目标角差分 | **目标角** `-smallPitch_angle`（仍不是实际姿态角） | `gimbal.c:26` |
+| `horizon_torque` | —（差分版无此参数） | **-0.30057** | `gimbal.c:127` |
+| 前馈命名 | `smallYaw_ff` / `smallYaw_ff_id` | **`smallPitch_ff` / `smallPitch_ff_id`** | `gimbal.c:13-14` |
+| small pitch `feedback_alpha` | 0.0 | **0.5** | `gimbal.c:143` |
+| small pitch 速度 `max_i` | 0.18 | **0.1** | `gimbal.c:150` |
+| small pitch 位置 `kp` / `max_i` | 25 / 2.0 | **30 / 0.0** | `gimbal.c:159,162` |
+
+- `cmd_init()` 在 `cmd.c` 里被整体挪到了文件前部（纯移动，内容不变）；
+- **`freertos.c` 里 CubeMX 重新生成的 `MX_USB_DEVICE_Init()` 已删掉** —— `main.c:118` 已经有一处，两处都调会初始化两次 USB。
+
+#### 五、新增上位机示例
+
+`上位机示例/vision_sender.py`：CRC8/CRC16（按 `crc.c` 的反射多项式 + 初值实现）、打包、解析、串口收发（50 Hz）、SOF 重同步，带 `selftest`。
+
+自检结果与固件 `crc.c` 的查表结果**逐字节一致**：
+
+```
+MCU -> PC  21B: 11 0C 00 00 E7 00 00 00 00 00 00 00 00 00 00 00 00 00 00 B4 74
+PC  -> MCU 29B: 11 14 00 00 88 12 00 00 00 C0 3F 00 00 00 BF 00 00 00 40 00 00 B4 42 00 00 70 C1 9E 52
+```
+
+#### 六、构建与遗留
+
+- 2026-12-14 16:38 全量构建，**0 Error 0 Warning**（含 USART1 与 vision/serial 改动）；
+- 前馈挂载点从速度环挪到**位置环**后量纲不匹配：位置环输出是速度目标（rad/s），而 `horizon_torque·cos(θ)` 是力矩（N·m），当前等于往速度目标里加了一个 0.3 rad/s 量级的偏置 —— 需要确认是有意还是接线错误（§6.3#30）；
+- 视觉没有帧同步/流式解析，一帧被拆成两段就会丢；`vision_sendData` 在 `cmdTask` 里阻塞发送约 1.8 ms（115200）；
+- 前馈与参数改动**均未上车验证**。
 
 ---
 
@@ -935,7 +1019,7 @@ return output;
 | [Core/Src](Core/Src) | `main.c`（时钟/外设初始化）、`freertos.c`（任务创建与优先级）、`can.c`、`spi.c`、`tim.c`、`usart.c`、`dma.c`、`gpio.c` |
 | [bsp](bsp) | `bsp_can`（实例 + 接收回调分发）、`bsp_spi`（多实例带 CS）、`bsp_usb`（CDC 软开关）、`bsp_pwm`（多实例占空比）、`bsp_dwt`（微秒延时）、`serial`（DMA + IDLE 收发 + printf） |
 | [modules](modules) | 执行器（`DJI_motor` / `DM_motor`）、算法（`pid` / `feedforward` / `matrix` / `kalman_filter` / `mahony`）、姿态（`BMI088` / `IMU`）、通信（`protocol` / `crc` / `vision`）、输入与守护（`remote` / `deamon`） |
-| [application](application) | `cmd`（指令解析与模式）、`chassis`（逆解 + 四轮速度环）、`gimbal`（三轴位置环）、`shoot`（摩擦轮 + 拨盘）、`message_center`（统一数据出口，V3.0.2 新增，暂无调用点） |
+| [application](application) | `cmd`（指令解析与模式）、`chassis`（逆解 + 四轮速度环）、`gimbal`（三轴位置环）、`shoot`（摩擦轮 + 拨盘）、`message_center`（统一数据出口，V3.0.2 新增并接入 application 层） |
 | [RTOSTask/robotTask.c](RTOSTask/robotTask.c) | `robot_init()` 与全部任务体 |
 | [MDK-ARM](MDK-ARM) | Keil 工程 `Sentry-MDK.uvprojx` 与构建产物 |
 
@@ -1343,7 +1427,7 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | 1 | 单发实现 | `application/shoot.c:160-166` | `workFlag == 4` 只把三个目标清零，没有「拨盘转一格（40°）」的动作 |
 | 2 | ~~键鼠控制~~ | `application/cmd.c:499-554` | ✅ **V3.0.0 实装**：WASD 位移（0.3 m/s）、鼠标 X/Y 控制 yaw/pitch（0.005/拍）、Q 抬头低头切换（5 拍消抖）、Shift 小陀螺；数据取自 DR16 帧的 client 位段 |
 | 3 | 舵轮底盘 | `application/chassis.c:57-61` | `chassis_type_steering` 返回 `chassis_error` |
-| 4 | ~~底盘跟随默认关闭~~ | `application/cmd.h:31` | ✅ V3.0.0 起 `CMD_CHASSIS_FOLLOWING` 已打开，默认走「跟随」分支（跟随环已验证） |
+| 4 | ~~底盘跟随默认关闭~~ | `application/cmd.h:31` | ✅ **V3.0.3 起** `CMD_CHASSIS_FOLLOWING` 取消注释，默认走「跟随」分支（跟随环已验证） |
 | 5 | 单发节奏控制 | — | 连发目前是纯速度环，没有"每发间隔"的时间约束，射频全靠拨盘转速决定 |
 | 6 | 视觉模式下的发射控制 | `application/cmd.c:390-444` | 已填 `shootCMD`，但同时受 §6.1#6（连发不下发摩擦轮）与 §6.1#10（开火分支不可达）影响，整条路径实际不可用 |
 
@@ -1371,7 +1455,7 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | 18 | `GIMBAL_DISABLE_RANGE` 注释仍标 rad | `application/gimbal.h:16` | V2.1.1 起该宏按 **deg** 使用（比较前乘 `GIMBAL_DEG_TO_RAD`），宏注释与实现相反，改动阈值前务必先看 §3.13 六 |
 | 19 | `gimbal_init()` 注释与 ID 配置不符 | `application/gimbal.c:17` | `@note` 仍写「当前均为 0x05/0x01」，实际已是 `0x01/0x02/0x03` 与 `0x11/0x12/0x13` |
 | 20 | `gimbal.h` big pitch 注释过期 | `application/gimbal.h:28` | 仍写「当前固定 π/2」，实际目标为 88°（`GIMBAL_ENABLE_BIGPITCH_ANGLE`，`gimbal.h:18`） |
-| 21 | `serialTask` 取了 `IMU` 却未使用 | `RTOSTask/robotTask.c:218` | `IMU_data_s IMU = IMU_getData();` 之后没有任何引用；且打印的两列是不同物理量，看不出 pitch 跟随误差 |
+| 21 | `serialTask` 取了 `IMU` 却未使用 | `RTOSTask/robotTask.c:213-238` | `IMU_data_s IMU`、`yaw`、`small_pitch`、`gimbal` 均取而不用（当前只打印摩擦轮转速）；历史上用于切换调试对象，注释脚手架保留 | ❌ 未修复（有意保留） |
 | 22 | **`pwm_dutyCycle()` 不钳位，占空比 > 1 会回绕** | `bsp/bsp_pwm.c:51` | `ccr` 是 `uint16_t`，TIM10 `ARR = 65535`。温控输出 `0.05 × (40 − T)`，温度低于 20 ℃ 即越过 1.0：`p = 1.0005 → ccr = 31`（0.05%），`p = 1.2 → 13 106`（20%），取低 16 位后表现为「越冷越不加热」。V2.1.2 把 `maxout` 提到 1.2（`robotTask.c:79`）正好放大了这条路径，低温下会连带卡住 IMU 校准门禁。建议在 `pwm_dutyCycle()` 内 clamp 到 [0, 1] |
 | 23 | `GIMBAL_ENABLE_BIGPITCH_ANGLE` 宏缺括号 | `application/gimbal.h:18` | 展开为 `88.0f * GIMBAL_DEG_TO_RAD`；单独使用正确，但参与除法时会先除后乘，量纲错。同 §3.12 六的减速比宏，建议整体加括号 |
 | 24 | **DM 单轴失败 → 全轴停发** | `modules/DM_motor.c:640-665` | `DM_Motor_pidWork()` 里三处 `return DM_motor_error` 在循环体内：任一台 `pid_calculate` 失败或 `sendMIT` 失败，本轮**所有** DM 电机都不发帧。持续出错会触发通信超时 → 三轴同时掉。应改 `continue` |
@@ -1380,12 +1464,12 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | 27 | **DM 反馈滤波在 CAN 中断里、位置与速度共用 alpha** | `modules/DM_motor.c:176-180` | 滤波写在 `DM_motor_canCallback()` 中，实际速率是 CAN 帧率（非 2 ms），`alpha` 必须按实测帧间隔设计；且位置反馈也一起被滤，等于往位置环里串滞后（big pitch `kd=0` 无阻尼可抵，振荡加剧）。建议拆成 `speed_alpha` 并挪到 2 ms 任务 |
 | 28 | 小陀螺转速是常量、无软启动 | `application/cmd.c:334,543` | `top_speed = top_rotate_speed`（固定 5 rad/s），不随摇杆变化；0→5 rad/s 是阶跃，切换瞬间四轮目标速度直接跳变。建议映射 ch2 或加一阶斜率限制 |
 | 29 | ~~前馈输出恒为 0（链路空转）~~ | `application/gimbal.c:121` | 审查时 `horizon_torque = 0` → `feedforward_gravity_calc()` 返回 `0 × cos ≡ 0`，通路通但前馈零贡献 | ✅ **V3.0.1 已标定**：`horizon_torque = -0.23057`（`smallYaw_horizen_torque1.csv`） |
-| 30 | **前馈改型后失去重力补偿** | `application/gimbal.c:19-31` | V3.0.1 时是「用目标角算重力矩」（`cos` 相位基准也不对）；V3.0.2 直接改成 `-4.0 × Δθ_target`，**目标角不变则前馈恒为 0**，恒定俯仰角下不再抵消重力矩。两版都没有用实际姿态角 | ⚠️ V3.0.2 已改型，问题性质变化（§3.17 二） |
-| 31 | **前馈命名与实际接线错位** | `application/gimbal.c:12-24,162` | 函数已改名 `gimbal_smallPitch_feedforward`，但结构体成员 `smallYaw_ff` / `smallYaw_ff_id` 仍是 smallYaw 的名字；V3.0.2 起挂到 `small_pitch_motor.pid_position.feedforward_f` | ⚠️ 部分修复（函数名已改） |
+| 30 | **前馈输入仍是目标角；且挂到了位置环** | `application/gimbal.c:20-32` | V3.0.3 改回重力补偿 `feedforward_gravity_calc(id, -smallPitch_angle)`，输入依旧是 `cmd.pitch` 换算的**目标**角（`cos` 相位基准也不是水平面）。且这次挂在 `pid_position` 上 —— 位置环输出是**速度目标 rad/s**，而 `horizon_torque` 是**力矩 N·m**，量纲不匹配，等于往速度目标里加了一个 0.3 rad/s 量级偏置 | ❌ 未修复（V3.0.3 量纲问题加重） |
+| 31 | ~~前馈命名与实际接线错位~~ | `application/gimbal.c:13-14,26,170` | V3.0.3 已把结构体成员 `smallYaw_ff` / `smallYaw_ff_id` 改成 `smallPitch_ff` / `smallPitch_ff_id` | ✅ **V3.0.3 已修复** |
 | 32 | **死区分支把前馈一起冻结** | `modules/pid.c:142-145` | `\|error\| <= dead` 时 `output = last_output`，`f_out` 不参与求和 → 稳态（误差≈0）时重力补偿被冻成历史值，而这正是它唯一有用的工况。当前 `dead` 全 0（仅 `error` 恰为 0 时触发）才未暴露 | ❌ 未修复 |
 | 33 | `feedforward` 模式检查恒真、初始化无保护 | `modules/feedforward.c:16,34` | `feedforward_mode_e` 只有一个枚举值，`mode != feedforward_mode_gravity` 永不成立，等于没有模式保护；`feedforward_init()` 未判 `malloc` 返回值、`idx++` 无 `FEEDFORWARD_CNT(4)` 越界保护 | ❌ 未修复 |
-| 34 | **`message_center` 无原型、无调用点、返回 `void*`** | `application/message_center.h`、`.c` | 头文件只有枚举、没有 `MC_getData` 声明（C99 下外部调用会报隐式声明）；全工程无调用点；`void*` 无类型安全，调用方转错类型编译器不报错；ID/CAN 是各模块注册值的**硬编码副本**，改接线需同步改这里，否则静默返回全 0 旧缓冲（未判 `*_getData()` 返回值） | ❌ 未修复 |
-| 35 | **前馈 `last_angle` 跨失能状态不复位** | `application/gimbal.c:24-27` | `last_angle` 是函数内 `static`，而失能分支 `memset(&gimbal->data, 0, ...)` 把 `smallPitch_angle` 清零 → 重新使能第一拍 `Δθ` 可能很大，`-4.0 × Δθ` 会打出一个前馈脉冲。另系数 `4.0` 未做 dt 归一化，改环周期必须重调 | ❌ 未修复 |
+| 34 | **`message_center` 返回 `void*`、ID 硬编码** | `application/message_center.h`、`.c` | 已接入 19 处（`cmd` 8 / `gimbal` 4 / `shoot` 2 / `robotTask.serialTask` 5）；`void*` 无类型安全，调用方转错类型编译器不报错；ID/CAN 是各模块注册值的**硬编码副本**，改接线需同步改这里；电机分支恒返回缓冲、不判 `*_getData()` 返回值，未注册时返回全 0 旧数据；`MC_remote` 离线返回 `NULL`。另：多任务并发取同一类型会争用同一 `static` 缓冲（本工程数据同源，实际无影响） | ⚠️ V3.0.2/V3.0.3 已接入，隐患保留 |
+| 35 | ~~前馈 `last_angle` 跨失能状态不复位~~ | — | V3.0.2 的目标角差分实现已在 V3.0.3 注释掉，`last_angle` 不再存在 | ✅ 已随改型失效 |
 
 ### 6.4 与旧版说明文档的差异
 
@@ -1399,7 +1483,7 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | `Shoot` 线程 2 ms | 实际 **5 ms**（`RTOSTask/robotTask.c:184`） |
 | 上电有校准门禁 | 门禁已恢复（V2.1.1，见 §6.1#5） |
 | 云台角度反馈由宏 `CMD_MODE_GIMBAL_FROM_IMU` 切换 | 无该宏，`gimbal_work()` 无条件用 IMU |
-| 底盘跟随默认开启 | 默认关闭（`application/cmd.h:29`） |
+| 底盘跟随默认开启 | V3.0.3 起确实已打开（`application/cmd.h:31`）；V3.0.0~V3.0.2 期间该宏仍是注释状态 |
 
 ---
 
@@ -1426,8 +1510,8 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | DM yaw | 速度 | **1.1** | **0.005** | 0 | **0.1** | **8.0** | 2 ms |
 | DM yaw | 位置 | **14.0** | 0 | **80.0** | 0 | 10.0 | 2 ms |
 | DM big pitch | **PVM** | — | — | — | — | — | 2 ms |
-| DM small pitch | 速度 | **1.1** | 0.01 | 0 | **0.18** | 10.0 | 2 ms |
-| DM small pitch | 位置 | **25.0** | 0 | 0 | 2.0 | **12.0** | 2 ms |
+| DM small pitch | 速度 | **1.1** | 0.01 | 0 | **0.1** | 10.0 | 2 ms |
+| DM small pitch | 位置 | **30.0** | 0 | 0 | **0.0** | **12.0** | 2 ms |
 | 底盘跟随 | 位置 | **8.0** | 0 | 0 | 1.0 | **5.0** | 4 ms |
 | IMU 加热 | 位置 | 0.05 | 0 | 0 | 0.88 | 1.2 | ~100 ms |
 
@@ -1442,6 +1526,8 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 > **V3.0.0 → V3.0.1：无 PID 参数改动。** 本批次只做审查；但上表 small pitch 两行已按当前代码 `gimbal.c:136-157` 校正（原表记的 `1.0 / max_i 1.0` 与 `22.0 / maxout 9.0` 是过期值）。
 >
 > **V3.0.1 → V3.0.2**：small pitch 速度 `kp 1.0 → 1.1`、`max_i 0.20 → 0.18`、`feedback_alpha 0.4 → 0.0`；摩擦轮 `kp 60 → 200`、`max_i 500 → 120`（比例更硬、积分更小，方向相反，需上车确认超调）。
+>
+> **V3.0.2 → V3.0.3**：small pitch 速度 `max_i 0.18 → 0.1`、`feedback_alpha 0.0 → 0.5`；位置 `kp 25 → 30`、`max_i 2.0 → 0.0`；摩擦轮不变。
 
 ### 7.3 `cmd` 限幅与阈值（`application/cmd.c:557-613`）
 
@@ -1466,20 +1552,20 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 | 小 yaw 机械中位 `small_yaw_init` | 0 | deg |
 | pitch 机械中位 `pitch_init` | 0 | deg |
 
-### 7.4 前馈参数（`application/gimbal.c:19-31`）
+### 7.4 前馈参数（`application/gimbal.c:20-32`）
 
-> **V3.0.2 起前馈已改型**：原来的重力补偿通路整段注释，现为「目标角差分」。
+> **V3.0.3 起前馈已改回重力补偿**（V3.0.2 的「目标角差分」整段被注释）。
 
 | 项 | 当前值 | 说明 |
 | --- | --- | --- |
-| 公式 | `output = -4.0 × (Δθ_target)` | 目标角的一阶差分，无物理模型；系数 4.0 未做 dt 归一化 |
-| 挂载对象 | `small_pitch_motor.pid_position.feedforward_f` | 位置环输出为速度目标 rad/s，前馈直接叠加在其上 |
-| 输入 | `gimbal->data.smallPitch_angle`（**目标角**） | 目标不变 → 前馈恒为 0，**不再抵消重力矩** |
-| `last_angle` | 函数内 `static` | 失能时目标被 `memset` 清零，重新使能首拍可能出脉冲（§6.3#35） |
-| `horizon_torque = -0.23057` | **失效** | 重力通路已注释，`feedforward_gravity_calc()` 不再被调用 |
-| 限幅 | 无独立限幅 | 受位置环 `maxout = 12 N·m` 与 DM `TMAX = 10 N·m` 约束 |
+| 公式 | `τ = horizon_torque · cos(θ)` | `feedforward_gravity_calc()`，θ 为 `-smallPitch_angle` |
+| 挂载对象 | `small_pitch_motor.pid_position.feedforward_f` | ⚠️ 位置环输出是**速度目标 rad/s**，这里塞的是**力矩 N·m**，量纲不匹配（§6.3#30） |
+| 输入 | `gimbal->data.smallPitch_angle`（**目标角**） | 不是实际姿态角；零点是机械中位而非水平面 |
+| `horizon_torque` | **-0.30057** | V3.0.1 为 -0.23057，V3.0.3 重新标定 |
+| `feedback_alpha` | **0.5** | small pitch 反馈一阶低通（V3.0.2 曾为 0.0） |
+| 限幅 | 无独立限幅 | 受位置环 `maxout = 12` 与 DM `TMAX = 10 N·m` 约束 |
 
-> 若要恢复重力补偿：把 §5.6.1 的调用改回并喂**实际姿态角** `IMU.filter_roll`（`gimbal.c` 里已算过，当前删掉了），再重新标定 `horizon_torque`——旧的 `-0.23057` 对应的是"目标角 + 速度环"那一版，不能直接沿用。
+> 正确形态见 §5.6.1：输入应为实际姿态角 `IMU.filter_roll`（当前 `gimbal.c:23-24` 里那两行被注释掉了）+ 水平零点偏移，且应挂在**速度环**（力矩域）。
 
 ---
 
@@ -1505,19 +1591,22 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 - ✅ **yaw 振荡定量定案**（V3.0.1 数据分析）：1.75 Hz 极限环（`yaw1`）与 3.1 Hz 余振（`yaw2`）均为**回路模态**（频率 ∝ `kp`），与机械谐振无关；速度反馈加低通的相位代价已算清（α=0.8 在 3.1 Hz 只衰减 0.13 dB，却吃掉 −9.9° 相位）
 - ✅ **四路代码审查完成**（V3.0.1）：DM/PVM 链路的三个断点、视觉通信的两处无界拷贝、USART6 调试口"全 0x00"的定性、前馈的四个问题 —— 均已在 §6 建档
 - ✅ USB 初始化时机修复：`MX_USB_DEVICE_Init()` 移到 `main()`（V3.0.1）
-- ✅ **`message_center` 统一数据出口落地**（V3.0.2）：13 个类型（底盘/云台/发射/IMU/遥控/视觉）按注册 ID 转发，`0 Error 0 Warning` 通过编译，暂无调用点
-- ✅ 前馈改型：small pitch 由「重力补偿」改为「目标角差分」并移到位置环（V3.0.2，未验证效果）
+- ✅ **`message_center` 统一数据出口落地并接入**（V3.0.2）：13 个类型（底盘/云台/发射/IMU/遥控/视觉）按注册 ID 转发，application 层 + `serialTask` 共 19 处数据读取全部改为 `MC_getData()`
+- ✅ 前馈改型：small pitch 由「重力补偿」改为「目标角差分」并移到位置环（V3.0.2，已在 V3.0.3 改回）
+- ✅ **视觉链路改走 USART1 并打通收发**（V3.0.3）：PA9/PB7 115200、`USART1_IRQHandler`、无 DMA 时退回 `ReceiveToIdle_IT`
+- ✅ **vision/serial 8 处修复**（V3.0.3）：无界 `memcpy`、`data_len` 校验、`Serial_receive` 空 `hdmarx`、`vsnprintf` 返回值等
+- ✅ **上位机发送示例**（V3.0.3）：`上位机示例/vision_sender.py`，自检与固件 CRC 逐字节一致
 
 ### 8.2 下一阶段（建议顺序）
 
 1. **big pitch PVM 收尾** —— 先把 §6.3#16（空指针）、#24（单轴失败全轴停发）、#25（NaN/负值）修掉，再按 `docs/DM_motor代码审查.md` §5.6 的排查顺序接模式写入、本地状态同步与 `pidWork` 模式判断；若 PVM 调不顺，退回 MIT + MCU 闭环；
 2. **yaw 余振阻尼** —— 3.1 Hz 余振 ζ≈0.01，先把速度环 `kp` 提到 1.6（内环 ≈3.6 Hz）、位置环收到 10~12，再按 `.analysis_yaw/` 的方法补阶跃/频响记录；
-3. **前馈二选一定稿** —— V3.0.1 的「重力补偿」已被 V3.0.2 的「目标角差分」取代，两条不要在车上同时开。若走重力路线：改回 `feedforward_gravity_calc()` + **实际姿态角** `IMU.filter_roll` + 水平零点偏移，并**重新标定** `horizon_torque`（旧的 `-0.23057` 是"目标角 + 速度环"那一版的，不能沿用）；若走差分路线：给 `last_angle` 加失能复位（§6.3#35），并把系数 4.0 按 dt 归一化后重新整定；
-4. **USART6 调试口定位** —— 先烧 `0x55 / 0xAA` 图样自检（§3.16 三），把"接线 / 极性 / 波特率"三者区分开；再决定是修硬件还是把调试口迁到空闲的 USART1（PA9/PA10，全工程未占用）；
+3. **前馈三处收尾** —— V3.0.3 已改回重力补偿，但还差三件：①输入换成实际姿态角 `IMU.filter_roll` + 水平零点偏移（`gimbal.c:23-24` 的代码还在注释里）；②把 `feedforward_f` 从**位置环**挪回**速度环**（力矩域），否则 N·m 与 rad/s 量纲混用（§6.3#30）；③改完重新标定 `horizon_torque`（`-0.30057` 是"目标角 + 位置环"这一版的）；
+4. **USART6 调试口定位** —— 先烧 `0x55 / 0xAA` 图样自检（§3.16 三），把"接线 / 极性 / 波特率"三者区分开；**USART1 现在被视觉占用（PA9/PB7）**，要挪调试口得另找空闲串口或先确认 USART6 的硬件问题；
 5. **发射机构单发与射频控制** —— 补 `workFlag == 4`，修连发不下发摩擦轮（§6.1#6），并给连发加最小间隔；
-6. **加固通信层** —— 补 `data_len` 校验（§6.1#8）与删除 `vision.c` 的冗余 40 字节缓冲（§6.1#9），这两处直接对上位机的输入做无界 `memcpy`；
+6. **加固通信层** —— `data_len` 校验与 `vision.c` 的 40 字节冗余缓冲已在 V3.0.3 修掉（§3.18 三），剩余：给视觉加**帧同步/流式解析**（当前一帧被拆成两段就丢）、`vision_sendData` 的阻塞发送（1.8 ms/帧）；
 7. **视觉闭环联调** —— 视觉分支的位语义相反（§6.1#11）与开火分支不可达（§6.1#10）要先修；
-8. **提交 V3.0.2** —— V3.0.0 = `37df4da`、V3.0.1 = `6dc3569`；V3.0.2（`message_center`、前馈改型、摩擦轮改参）建议单独一次提交；
+8. **提交 V3.0.3** —— V3.0.0 = `37df4da`、V3.0.1 = `6dc3569`、V3.0.2 = `4df9ad4`；V3.0.3（`message_center` 接入、USART1 视觉、vision/serial 修复、上位机示例）建议单独一次提交；
 9. **同步更新根目录 `README.md`** —— 按 §6.4 的差异表逐条修正，或直接用本文替换其中的架构章节；
 10. **补齐飞书文档对应内容** —— 见文首说明。
 
@@ -1526,7 +1615,8 @@ cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8)
 ## 附录 A · 提交记录
 
 ```
-（未提交）  2026-12-12  V3.0.2（v302）联调批次：新增 message_center 统一数据出口；small pitch 前馈由重力补偿改为目标角差分并移到位置环；摩擦轮 kp 60→200 / max_i 500→120；serialTask 改看摩擦轮转速
+（未提交）  2026-12-14  V3.0.3（v303）联调批次 2：message_center 接入 19 处；视觉改走 USART1（PA9/PB7）并补全收发；vision/serial 8 处越界与状态机修复；前馈改回重力补偿并改名 smallPitch_ff；CMD_CHASSIS_FOLLOWING 打开；新增 上位机示例/vision_sender.py
+4df9ad4  2026-12-12  V3.0.2（v302）联调批次：新增 message_center 统一数据出口；small pitch 前馈由重力补偿改为目标角差分并移到位置环；摩擦轮 kp 60→200 / max_i 500→120；serialTask 改看摩擦轮转速
 6dc3569  2026-12-07  V3.0.1（v301）审查批次：三份调参数据定案（yaw1 1.75 Hz 极限环 / yaw2 3.1 Hz 余振 / 速度反馈 α 相位代价）+ DM·PVM、视觉通信、USART6 调试口、前馈四路代码审查；USB 初始化提前到 main()
 37df4da  2026-11-29  V3.0.0（v30.0）云台 yaw / 小陀螺 / 底盘跟随上车验证；键鼠控制实装（位移 / 小陀螺 / 抬头低头）
          ↳ 含 2026-11-20  V2.1.2 云台 big pitch 参数调整：kp 6→16、maxout 3→5、抬头角 86°→88°

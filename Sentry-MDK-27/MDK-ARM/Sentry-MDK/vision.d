@@ -52,3 +52,6 @@ sentry-mdk\vision.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ct
 sentry-mdk\vision.o: ..\modules\protocol.h
 sentry-mdk\vision.o: ..\modules\crc.h
 sentry-mdk\vision.o: ..\modules\deamon.h
+sentry-mdk\vision.o: ../bsp/serial.h
+sentry-mdk\vision.o: ../Core/Inc/usart.h
+sentry-mdk\vision.o: D:\Keil\ARM\ARMCC\Bin\..\include\stdarg.h

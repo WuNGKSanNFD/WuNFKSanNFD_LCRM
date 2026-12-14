@@ -1,4 +1,5 @@
 #include "shoot.h"
+#include "message_center.h"
 
 /*********************************私有函数及变量************************************/
 typedef struct
@@ -111,10 +112,8 @@ shoot_status_e shoot_work(void)
   cmd_shootCMD_s cmd = cmd_shootGetCMD();
   
   //获取电机反馈
-  DJI_motor_rxData_s fric_l;
-  DJI_motor_rxData_s fric_r;
-  DJI_motor_getData(shoot->fric_left_motor_ID, &fric_l);
-  DJI_motor_getData(shoot->fric_right_motor_ID, &fric_r);
+  DJI_motor_rxData_s fric_l = *(DJI_motor_rxData_s*)MC_getData(MC_shootMotor_fric_l);
+  DJI_motor_rxData_s fric_r = *(DJI_motor_rxData_s*)MC_getData(MC_shootMotor_fric_r);
   
   //判断是否使能
   if(cmd.workFlag == 0)

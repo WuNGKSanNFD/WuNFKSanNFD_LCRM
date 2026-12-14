@@ -54,6 +54,11 @@ void Serial_init(serial_config_s *config);
   */
 void Serial_receive(UART_HandleTypeDef *huart);
 
+
+void Serial_sendString(UART_HandleTypeDef *huart,char *String);
+
+void Serial_sendData(UART_HandleTypeDef *huart, uint8_t *data, uint8_t len);
+
 /**
   * @brief  串口打印函数（阻塞发送，禁止在中断中调用）
   * @param  huart  串口号（只需已由 HAL 初始化，不必注册到本驱动）

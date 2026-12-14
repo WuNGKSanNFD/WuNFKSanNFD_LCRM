@@ -99,7 +99,8 @@ void* MC_getData(MC_dataType_e type)
     case MC_remote:
     {
       static remote_data_s data;
-      remote_getData(&data);
+      if(remote_getData(&data) != remote_ok)
+        return NULL;
       return &data;                             //遥控
     }
     

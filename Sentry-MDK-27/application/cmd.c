@@ -1,4 +1,5 @@
 #include "cmd.h"
+#include "message_center.h"
 
 /***********************私有变量及函数***********************/
 typedef struct
@@ -40,12 +41,75 @@ typedef struct
   pid_instance_s pid_chassisFollow;//底盘跟随PID
   pid_instance_s pid_smallTopFollow;//小陀螺跟随PID
   
+  
   //整车状态
   uint8_t workStatus;
   uint8_t last_workStatus;
 }cmd_instance_s;
 
 cmd_instance_s *cmd = NULL;
+
+/********************************************初始化***********************************************/
+void cmd_init(void)
+{
+  cmd = (cmd_instance_s *)malloc(sizeof(cmd_instance_s));
+  memset(cmd,0,sizeof(cmd_instance_s));
+  
+  cmd->forward_speed        = 1;
+  cmd->turn_speed           = 1;
+  cmd->chassis_rotate_speed = 5;
+  cmd->gimbal_rotate_speed  = 1;
+  cmd->top_rotate_speed     = 5.0f;
+  cmd->pitch_speed          = 1;
+  cmd->chassis_top_speed    = 5.0f;
+  cmd->fric_speed           = 400;
+  cmd->dial_speed           = 30;
+  
+  cmd->keyboard_moveSpeed   = 0.3;
+  cmd->keyboard_rotateSpeed = 0.005;//建议不超过0.05
+  
+  cmd->small_yaw_init       = 0;
+  cmd->pitch_init           = 0;
+  cmd->yawAngle.max         = 120 + 90;
+  cmd->yawAngle.min         = 120 - 90;
+  cmd->pitchAngle.max       = 60;
+  cmd->pitchAngle.min       = -60;
+  
+  cmd->friction_range       = 100;
+  cmd->fire_range           = 600;
+  
+  cmd->remote_dead          = 50;
+  
+  
+  
+  pid_instance_s chassis_follow_pid_default =
+  {
+    .kp = 8.0f,//比例:1°偏差约0.03rad/s
+    .ki = 0.00000f,//积分:2ms周期下不宜过大
+    .kd = 0.0f,//微分:编码器角度噪声较大,暂不使用
+    .max_i = 1.0f,//积分限幅,单位rad/s
+    .maxout = 5.0f,//输出限幅,底盘最大自转5rad/s
+    .dead = 0.0,//死区,单位deg
+    .pid_mode = pid_mode_normal,//普通位置式PID
+  };  
+  
+//  pid_instance_s small_top_follow_pid_default =
+//  {
+//    .kp = 0.1f,//比例:1°偏差约0.002rad/s(0.11°/s)
+//    .ki = 0.000002f,//积分:2ms周期下不宜过大
+//    .kd = 0,//微分暂不使用
+//    .max_i = 0.0087266f,//积分限幅0.5°/s
+//    .maxout = 1.0f,//输出限幅1°/s
+//    .dead = 0,//死区,单位deg
+//    .pid_mode = pid_mode_normal,//普通位置式PID
+//  };
+  
+  cmd->pid_chassisFollow = chassis_follow_pid_default;
+//  cmd->pid_smallTopFollow = small_top_follow_pid_default;
+  
+  cmd_all_disable();
+}
+
 
 /**********遥控按键映射到功能**********/
 static cmd_mode_e cmd_remote_to_mode(remote_data_s *remote)
@@ -230,8 +294,7 @@ static void cmd_shootUpdata(cmd_shootCMD_s *raw)
 //返回底盘旋转速度
 static float cmd_chassisFollowMode(cmd_mode_e *cmd_mode)
 {
-  DM_motor_rxData_s yawMotor;
-  DM_motor_getData(0x01, &yawMotor);
+  DM_motor_rxData_s yawMotor = *(DM_motor_rxData_s*)MC_getData(MC_gimbalMotor_yaw);
   float error = cmd->small_yaw_init - yawMotor.position * CMD_RAD_TO_DAG;
   
   if(fabsf(error) <= 3.0f)
@@ -304,8 +367,7 @@ static void cmd_remoteControl(cmd_mode_e *cmd_mode, remote_data_s *remote)
     remote_ch.ch3 = remote->ch3 + cmd->remote_dead;
   
   //传输命令
-  DM_motor_rxData_s yawMotor;
-  DM_motor_getData(0x01, &yawMotor);
+  DM_motor_rxData_s yawMotor = *(DM_motor_rxData_s*)MC_getData(MC_gimbalMotor_yaw);
   
   chassisCMD.workFlag       = 1;
   chassisCMD.angle          = yawMotor.position;
@@ -396,12 +458,11 @@ static void cmd_visionControl(cmd_mode_e *cmd_mode)
   cmd_mode_e cmd_mode_in;
   
   //读取数据
-  vision_rx_s vision_rxData = vision_getData();
+  vision_rx_s vision_rxData = *(vision_rx_s*)MC_getData(MC_vision);
   
   if(vision_rxData.state == 1)
   {
-    DM_motor_rxData_s yawMotor;
-    DM_motor_getData(0x01, &yawMotor);
+    DM_motor_rxData_s yawMotor = *(DM_motor_rxData_s*)MC_getData(MC_gimbalMotor_yaw);
     
     chassisCMD.workFlag       = 0;
     chassisCMD.angle          = yawMotor.position;
@@ -508,8 +569,7 @@ static void cmd_keyboardControl(cmd_mode_e *cmd_mode, remote_data_s *remote)
   cmd_mode_e cmd_mode_in = CMD_MODE_GIMBAL_ON;
   
   //传输命令
-  DM_motor_rxData_s yawMotor;
-  DM_motor_getData(0x01, &yawMotor);
+  DM_motor_rxData_s yawMotor = *(DM_motor_rxData_s*)MC_getData(MC_gimbalMotor_yaw);
   
   chassisCMD.workFlag       = 1;
   chassisCMD.angle          = yawMotor.position;
@@ -587,64 +647,6 @@ static void cmd_keyboardControl(cmd_mode_e *cmd_mode, remote_data_s *remote)
 }
 
 /***********************************外部调用************************************/
-void cmd_init(void)
-{
-  cmd = (cmd_instance_s *)malloc(sizeof(cmd_instance_s));
-  memset(cmd,0,sizeof(cmd_instance_s));
-  
-  cmd->forward_speed        = 1;
-  cmd->turn_speed           = 1;
-  cmd->chassis_rotate_speed = 5;
-  cmd->gimbal_rotate_speed  = 1;
-  cmd->top_rotate_speed     = 5.0f;
-  cmd->pitch_speed          = 1;
-  cmd->chassis_top_speed    = 5.0f;
-  cmd->fric_speed           = 400;
-  cmd->dial_speed           = 30;
-  
-  cmd->keyboard_moveSpeed   = 0.3;
-  cmd->keyboard_rotateSpeed = 0.005;//建议不超过0.05
-  
-  cmd->small_yaw_init       = 0;
-  cmd->pitch_init           = 0;
-  cmd->yawAngle.max         = 120 + 90;
-  cmd->yawAngle.min         = 120 - 90;
-  cmd->pitchAngle.max       = 60;
-  cmd->pitchAngle.min       = -60;
-  
-  cmd->friction_range       = 100;
-  cmd->fire_range           = 600;
-  
-  cmd->remote_dead          = 50;
-  
-  
-  pid_instance_s chassis_follow_pid_default =
-  {
-    .kp = 8.0f,//比例:1°偏差约0.03rad/s
-    .ki = 0.00000f,//积分:2ms周期下不宜过大
-    .kd = 0.0f,//微分:编码器角度噪声较大,暂不使用
-    .max_i = 1.0f,//积分限幅,单位rad/s
-    .maxout = 5.0f,//输出限幅,底盘最大自转5rad/s
-    .dead = 0.0,//死区,单位deg
-    .pid_mode = pid_mode_normal,//普通位置式PID
-  };  
-  
-//  pid_instance_s small_top_follow_pid_default =
-//  {
-//    .kp = 0.1f,//比例:1°偏差约0.002rad/s(0.11°/s)
-//    .ki = 0.000002f,//积分:2ms周期下不宜过大
-//    .kd = 0,//微分暂不使用
-//    .max_i = 0.0087266f,//积分限幅0.5°/s
-//    .maxout = 1.0f,//输出限幅1°/s
-//    .dead = 0,//死区,单位deg
-//    .pid_mode = pid_mode_normal,//普通位置式PID
-//  };
-  
-  cmd->pid_chassisFollow = chassis_follow_pid_default;
-//  cmd->pid_smallTopFollow = small_top_follow_pid_default;
-  
-  cmd_all_disable();
-}
 
 
 //底盘失能
@@ -682,7 +684,7 @@ void cmd_work(void)
   uint16_t chassisStatus = chassis_getStatus();
   uint16_t gimbalStatus = gimbal_getStatus();
   uint16_t shootStatus = shoot_getStatus();
-  IMU_data_s IMU_data = IMU_getData();
+  IMU_data_s IMU_data = *(IMU_data_s*)MC_getData(MC_IMU);
   vision_tx_s vision_tx = {
     .cmd_id = chassisStatus | (gimbalStatus << 4) | (shootStatus << 8),
     .yaw = IMU_data.filter_yaw,
@@ -711,17 +713,18 @@ void cmd_work(void)
   
   
   //获取遥控器数据(须先取数据,再做按键/拨杆到模式的映射)
-  remote_data_s remote;
-  if(remote_getData(&remote) != remote_ok)
+  remote_data_s *remote_ptr = (remote_data_s*)MC_getData(MC_remote);
+  if(remote_ptr == NULL)
   {
     cmd_all_disable();
     cmd->last_workStatus = cmd->workStatus;
     return;
   }
+  remote_data_s remote = *remote_ptr;
   
   //重新上电校准IMU
-  IMU_data_s IMU = IMU_getData();
-  if(remote_getData(&remote) == remote_ok && cmd->last_workStatus == 0)
+  IMU_data_s IMU = *(IMU_data_s*)MC_getData(MC_IMU);
+  if(remote_ptr != NULL && cmd->last_workStatus == 0)
   {
     IMU_setYawOffset(cmd->small_yaw_init - IMU.filter_yaw); 
   }

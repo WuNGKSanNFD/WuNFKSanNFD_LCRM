@@ -1,4 +1,5 @@
 #include "gimbal.h"
+#include "message_center.h"
 
 /**********************************私有函数及其变量***********************************/
 typedef struct
@@ -9,8 +10,8 @@ typedef struct
   DM_motor_config_s small_pitch_motor;
   
   //前馈
-  uint8_t smallYaw_ff_id;
-  feedforward_config_s smallYaw_ff;
+  uint8_t smallPitch_ff_id;
+  feedforward_config_s smallPitch_ff;
   
   gimbal_data_s data;
 }gimbal_instance_s;
@@ -22,11 +23,11 @@ float gimbal_smallPitch_feedforward(void)
 //  IMU_data_s IMU_data = IMU_getData();
 //  float angle = IMU_data.filter_roll * GIMBAL_DEG_TO_RAD;
 //  
-//  float output = feedforward_gravity_calc(gimbal->smallYaw_ff_id, -gimbal->data.smallPitch_angle);
+  float output = feedforward_gravity_calc(gimbal->smallPitch_ff_id, -gimbal->data.smallPitch_angle);
 
-  static float last_angle = 0;
-  float output = -4.0f * (gimbal->data.smallPitch_angle - last_angle);
-  last_angle = gimbal->data.smallPitch_angle;
+//  static float last_angle = 0;
+//  float output = -0.0f * (gimbal->data.smallPitch_angle - last_angle);
+//  last_angle = gimbal->data.smallPitch_angle;
   return output;
 }
 
@@ -117,13 +118,13 @@ void gimbal_init(void)
     },
   };
   
-  //小yaw前馈补偿
-  gimbal->smallYaw_ff = (feedforward_config_s)
+  //小pitch前馈补偿
+  gimbal->smallPitch_ff = (feedforward_config_s)
   {
     .mode = feedforward_mode_gravity,
     .gravity_config = 
     {
-      .horizon_torque = -0.23057f,
+      .horizon_torque = -0.30057f,
     }
   };
   
@@ -139,14 +140,14 @@ void gimbal_init(void)
     .PMAX         = 3.1415926f,
     .VMAX         = 30.0f,
     .TMAX         = 10.0f,
-    .feedback_alpha= 0.0f,
+    .feedback_alpha= 0.5f,
     
     //速度环：小陀螺用
     .pid_speed = {
       .kp     = 1.1f,//1.1
       .ki     = 0.01f,//0.01
       .kd     = 0,
-      .max_i  = 0.18f,      //积分限幅
+      .max_i  = 0.1f,      //积分限幅
       .maxout = 10.0f,     //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
@@ -155,10 +156,10 @@ void gimbal_init(void)
     
     //位置环：底盘反扭/跟随用
     .pid_position = {
-      .kp     = 25.0f,
+      .kp     = 30.0f,
       .ki     = 0,
       .kd     = 0,
-      .max_i  = 2.0f,      //积分限幅
+      .max_i  = 0.0f,      //积分限幅
       .maxout = 12.0f,    //输出限幅
       .dead   = 0,         //死区
       .pid_mode = pid_mode_normal,
@@ -166,7 +167,7 @@ void gimbal_init(void)
     },
   };
   
-  gimbal->smallYaw_ff_id = feedforward_init(&gimbal->smallYaw_ff);
+  gimbal->smallPitch_ff_id = feedforward_init(&gimbal->smallPitch_ff);
   DM_motor_init(&gimbal->yaw_motor);
   DM_motor_init(&gimbal->big_pitch_motor);
   DM_motor_init(&gimbal->small_pitch_motor);
@@ -203,15 +204,12 @@ gimbal_status_e gimbal_work(void)
   cmd_gimbalCMD_s cmd = cmd_gimbalGetCMD();
   
   //获取电机信息
-  DM_motor_rxData_s yaw_data; 
-  DM_motor_rxData_s bigPitch_data; 
-  DM_motor_rxData_s smallPitch_data; 
-  DM_motor_getData(gimbal->yaw_motor.ID,&yaw_data);
-  DM_motor_getData(gimbal->big_pitch_motor.ID,&bigPitch_data);
-  DM_motor_getData(gimbal->small_pitch_motor.ID,&smallPitch_data);
+  DM_motor_rxData_s yaw_data = *(DM_motor_rxData_s*)MC_getData(MC_gimbalMotor_yaw); 
+  DM_motor_rxData_s bigPitch_data = *(DM_motor_rxData_s*)MC_getData(MC_gimbalMotor_bigPitch); 
+  DM_motor_rxData_s smallPitch_data = *(DM_motor_rxData_s*)MC_getData(MC_gimbalMotor_smallPitch); 
   
   //IMU数据
-  IMU_data_s IMU_data = IMU_getData();
+  IMU_data_s IMU_data = *(IMU_data_s*)MC_getData(MC_IMU);
   
   static uint8_t last_workStatus = 0;   //上一周期使能状态，用于使能沿检测
   if((cmd.workFlag & 0x01) == 0)

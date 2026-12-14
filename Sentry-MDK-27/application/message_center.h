@@ -29,4 +29,5 @@ typedef enum
 /*******************************外部调用******************************/
 
 void* MC_getData(MC_dataType_e type);
+
 #endif

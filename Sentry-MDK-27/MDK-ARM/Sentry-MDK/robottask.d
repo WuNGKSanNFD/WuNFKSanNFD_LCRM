@@ -81,3 +81,4 @@ sentry-mdk\robottask.o: ../application/gimbal.h
 sentry-mdk\robottask.o: ../application/cmd.h
 sentry-mdk\robottask.o: ../modules/feedforward.h
 sentry-mdk\robottask.o: ../application/shoot.h
+sentry-mdk\robottask.o: ../application/message_center.h

@@ -1,4 +1,5 @@
 #include "robotTask.h"
+#include "message_center.h"
 
 /************************初始化****************************/
 void robot_init(void)
@@ -204,58 +205,12 @@ void buzzerTask(void *argument)
 /************************串口****************************/
 void serialTask(void *argument)
 {
-  
-//  DJI_motor_rxData_s chassis_1;
-//  DJI_motor_rxData_s chassis_2;
-//  DJI_motor_rxData_s chassis_3;
-//  DJI_motor_rxData_s chassis_4;
-    DM_motor_rxData_s yaw;
-//    DM_motor_rxData_s big_pitch;
-    DM_motor_rxData_s small_pitch;
-  
-  DJI_motor_motorID_s fril_l_ID = {DJI_M3508,0x03,&hcan2};
-  DJI_motor_motorID_s fril_r_ID = {DJI_M3508,0x04,&hcan2};
-    
   for(;;)
   { 
-    //底盘
-//    DJI_motor_motorID_s chassis_1_ID   = {DJI_M3508,1,&hcan1};
-//    DJI_motor_motorID_s chassis_2_ID   = {DJI_M3508,2,&hcan1};
-//    DJI_motor_motorID_s chassis_3_ID   = {DJI_M3508,3,&hcan1};
-//    DJI_motor_motorID_s chassis_4_ID   = {DJI_M3508,4,&hcan1};
-//    DJI_motor_getData(chassis_1_ID,&chassis_1);
-//    DJI_motor_getData(chassis_2_ID,&chassis_2);
-//    DJI_motor_getData(chassis_3_ID,&chassis_3);
-//    DJI_motor_getData(chassis_4_ID,&chassis_4);
-//    chassis_data_s chassis = chassis_getData();
-//    
-//    Serial_Printf(&huart6,"%.6f,%.6f\n",chassis_2.speed, chassis.chassis_speed[1]);
-
-    //云台
-    IMU_data_s IMU = IMU_getData();
-    DM_motor_getData(0x1, &yaw);
-//    DM_motor_getData(0x2, &big_pitch);
-    
-    cmd_gimbalCMD_s gimbal = cmd_gimbalGetCMD();
-    DM_motor_getData(0x3, &small_pitch);
-//    Serial_Printf(&huart6,"%.6f, %.6f\n", IMU.filter_roll, gimbal.pitch);
- 
-//    
-//    
-//    Serial_Printf(&huart6,"%.6f, %.6f, %.6f, %.6f\n",IMU.filter_yaw, gimbal.small_yaw, IMU.gyro_z, yaw.speed);
-//    Serial_Printf(&huart6,"%.6f\n",big_pitch.speed);
-//    float aphla = 0.9f;
-//    static float last_filter = 0;
-//    float filter = big_pitch.speed * (1.0f - aphla) + last_filter * aphla;
-//    last_filter = filter;
-//    Serial_Printf(&huart6,"%.6f\n", yaw.speed);
-
-    cmd_shootCMD_s shoot = cmd_shootGetCMD();
-    DJI_motor_rxData_s fril_l;
-    DJI_motor_rxData_s fril_r;
-    DJI_motor_getData(fril_l_ID,&fril_l);
-    DJI_motor_getData(fril_r_ID,&fril_r);
-    Serial_Printf(&huart6,"%.6f, %.6f, %.6f\n", fril_l.speed, fril_r.speed, shoot.fric_speed);
+    cmd_gimbalCMD_s cmdGimbal = cmd_gimbalGetCMD();
+    DM_motor_rxData_s smallPitch = *(DM_motor_rxData_s *)MC_getData(MC_gimbalMotor_smallPitch);
+    IMU_data_s IMU = *(IMU_data_s *)MC_getData(MC_IMU);
+    Serial_Printf(&huart6,"%.6f, %.6f, %.6f, %.6f\n", IMU.filter_roll, cmdGimbal.pitch, smallPitch.pidAngle_output, smallPitch.speed);
     osDelay(2);
   }
 }

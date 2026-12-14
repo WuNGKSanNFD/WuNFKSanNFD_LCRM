@@ -11,6 +11,10 @@
 #include "bsp_usb.h"
 #include "protocol.h"
 #include "deamon.h"
+#include "serial.h"
+
+/****************************宏**************************/
+//#define VISION_USING_USB
 
 /**********************结构体************************/
 /**
